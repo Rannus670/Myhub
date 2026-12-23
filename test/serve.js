@@ -19,7 +19,7 @@ export async function startCloud(port) {
   await db.exec(`create role anon; create role authenticated; create schema auth; create table auth.users(id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     grant usage on schema public, auth to anon, authenticated;`);
-  await db.exec(fs.readFileSync(path.join(root, 'supabase/migrations/0001_items.sql'), 'utf8'));
+  for (const f of fs.readdirSync(path.join(root, 'supabase/migrations')).sort()) await db.exec(fs.readFileSync(path.join(root, 'supabase/migrations', f), 'utf8'));
   const users = { 'a@test.ee': '00000000-0000-4000-8000-00000000000a', 'b@test.ee': '00000000-0000-4000-8000-00000000000b' };
   for (const id of Object.values(users)) await db.query('insert into auth.users values($1)', [id]);
   const as = (uid, role, sql, args) => db.transaction(async t => { await t.query(`select set_config('request.jwt.claim.sub',$1,true)`, [uid || '']); await t.exec(`set local role ${role}`); return (await t.query(sql, args)).rows });

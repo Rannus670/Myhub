@@ -1,10 +1,10 @@
 // Andmed elavad esmalt seadmes (localStorage). Muudatused lähevad järjekorda ja sealt serverisse, kui võrk on olemas.
 {
-const COLS = ['todos', 'kpis', 'notes'], ID = /^[A-Za-z0-9_-]{1,64}$/, EPOCH = '1970-01-01T00:00:00Z', USER = 'tp-user';
+const COLS = ['todos', 'kpis', 'notes', 'people'], ID = /^[A-Za-z0-9_-]{1,64}$/, EPOCH = '1970-01-01T00:00:00Z', USER = 'tp-user';
 const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
 const clone = x => JSON.parse(JSON.stringify(x), (k, v) => typeof v === 'string' ? v.replace(/\u0000/g, '') : v);
 const merge = (a, b) => { const o = isObj(a) ? { ...a } : {}; for (const k of Object.keys(b)) if (k !== '__proto__') o[k] = isObj(b[k]) ? merge(o[k], b[k]) : b[k]; return o };
-const empty = () => ({ todos: {}, kpis: {}, notes: {}, outbox: [], since: EPOCH });
+const empty = () => ({ todos: {}, kpis: {}, notes: {}, people: {}, outbox: [], since: EPOCH });
 const cfg = window.CONFIG || {}, sb = cfg.url && cfg.key ? supabase.createClient(cfg.url, cfg.key) : null;
 let user = null, session = false, state = { text: '', bad: false }, busy = false, again = false, retry = 0;
 try { user = JSON.parse(localStorage.getItem(USER)) } catch {}
@@ -80,10 +80,12 @@ const D = /^\d{4}-\d\d-\d\d$/, P = /^\d{4}-(\d\d|W\d\d|Q[1-4])$/, str = (x, n) =
 const pick = (o, re, f) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([k]) => re.test(k)).map(([k, v]) => [k, f(v)]));
 const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-') };
 const date = x => D.test(x) ? x : null, one = (x, l) => l.includes(x) ? x : l[0];
+const pid = x => typeof x === 'string' && x ? x.slice(0, 64) : null;
 const clean = {
-  todos: d => { const freq = one(d.freq, ['daily', 'weekly', 'monthly', 'once']); return freq === 'once' && !date(d.date) ? null : { title: str(d.title, 200), freq, days: (Array.isArray(d.days) ? d.days : []).filter(x => x >= 1 && x <= 7), dom: nr(d.dom), date: date(d.date), since: date(d.since) || today(), created: nr(d.created) || Date.now(), done: pick(d.done, D, date) } },
+  todos: d => { const freq = one(d.freq, ['daily', 'weekly', 'monthly', 'quarterly', 'once']); return freq === 'once' && !date(d.date) ? null : { title: str(d.title, 200), freq, days: (Array.isArray(d.days) ? d.days : []).filter(x => x >= 1 && x <= 7), dom: nr(d.dom), date: date(d.date), since: date(d.since) || today(), created: nr(d.created) || Date.now(), done: pick(d.done, D, date), person: pid(d.person) } },
   kpis: d => nr(d.target) == null ? null : { name: str(d.name, 120), target: d.target, unit: str(d.unit, 12), period: one(d.period, ['month', 'week', 'quarter']), dir: one(d.dir, ['up', 'down']), created: date(d.created) || today(), order: nr(d.order) || Date.now(), results: pick(d.results, P, r => ({ v: nr(r?.v), t: nr(r?.t) })) },
-  notes: d => ({ title: str(d.title, 1000), body: str(d.body, 240000), pinned: !!d.pinned, created: nr(d.created) || Date.now(), updated: nr(d.updated) || Date.now() }),
+  notes: d => ({ title: str(d.title, 1000), body: str(d.body, 240000), pinned: !!d.pinned, created: nr(d.created) || Date.now(), updated: nr(d.updated) || Date.now(), person: pid(d.person) }),
+  people: d => str(d.name, 120) ? { name: str(d.name, 120), created: nr(d.created) || Date.now() } : null,
 };
 
 window.store = {
@@ -101,7 +103,7 @@ window.store = {
     if (load().outbox.length) throw new Error('Osa muudatusi on veel saatmata. Logi välja siis, kui võrk on olemas.');
     const k = key(); await sb.auth.signOut({ scope: 'local' }); localStorage.removeItem(k); localStorage.removeItem(USER); user = null; session = false; fire(); sync();
   },
-  export() { const s = load(); return JSON.stringify({ app: 'minu-toopult', version: 1, todos: s.todos, kpis: s.kpis, notes: s.notes }, null, 1) },
+  export() { const s = load(); return JSON.stringify({ app: 'minu-toopult', version: 1, todos: s.todos, kpis: s.kpis, notes: s.notes, people: s.people }, null, 1) },
   import(text) {
     let j; try { j = JSON.parse(text) } catch { throw new Error('See ei ole tööpuldi varukoopia.') }
     const ops = []; for (const col of COLS) for (const [id, d] of Object.entries(isObj(j?.[col]) ? j[col] : {})) if (ID.test(id) && isObj(d)) { const data = clean[col](clone(d)); if (data) ops.push({ op: 'set', col, id, data }) }

@@ -5,7 +5,8 @@ const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)},today=()=
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D=['E','T','K','N','R','L','P'],DL=['Esmaspäev','Teisipäev','Kolmapäev','Neljapäev','Reede','Laupäev','Pühapäev'],M=['jaan','veebr','märts','apr','mai','juuni','juuli','aug','sept','okt','nov','dets'];
 const fd=s=>{const d=pd(s);return d.getDate()+'. '+M[d.getMonth()]},nf=new Intl.NumberFormat('et-EE',{maximumFractionDigits:2}),num=s=>{s=String(s).replace(/[\s\u00a0\u202f]/g,'').replace(',','.').replace(/[€%]/g,'');return s!==''&&isFinite(s)?+s:null};
-let db=null,S={todos:[],kpis:[],notes:[]},got={},day=today(),lastToday=today(),view='tana',sel={},off={},drafts={},edit={},cur=null,dirty=false,saving=false,timer=0,tt=0;
+let db=null,S={todos:[],kpis:[],notes:[],people:[]},got={},day=today(),lastToday=today(),view='tana',sel={},off={},drafts={},edit={},cur=null,dirty=false,saving=false,timer=0,tt=0;
+const person=id=>S.people.find(p=>p.id===id);
 
 // ---- salvestamine
 const oops=e=>toast(e?.code==='quota_exceeded'?'Ruum on täis. Kustuta midagi vana.':'Salvestamine ebaõnnestus. Proovi uuesti.');
@@ -15,12 +16,17 @@ function toast(t,undo){const el=$('toast'),b=el.querySelector('button');el.first
 function del(col,x,label){const{id,...data}=x;write(col+'/'+id,'delete').then(ok=>ok&&toast(label+' kustutatud',()=>write(col+'/'+id,'set',data)))}
 
 // ---- ülesanded
-const hit=(t,s)=>{if(t.freq==='daily')return true;if(t.freq==='weekly')return(t.days||[]).includes(wd(s));if(t.freq==='once')return t.date===s;const d=pd(s),last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getDate()===Math.min(t.dom||1,last)};
+const monIdx=d=>d.getFullYear()*12+d.getMonth();
+const isDueMonth=(t,y,m)=>t.freq!=='quarterly'||(monIdx(new Date(y,m,1))-monIdx(pd(t.since)))%3===0;
+const monthDue=(t,y,m)=>{const last=new Date(y,m+1,0).getDate();return ds(new Date(y,m,Math.min(t.dom||1,last)))};
+const hit=(t,s)=>{if(t.freq==='daily')return true;if(t.freq==='weekly')return(t.days||[]).includes(wd(s));if(t.freq==='once')return t.date===s;const d=pd(s);return isDueMonth(t,d.getFullYear(),d.getMonth())&&monthDue(t,d.getFullYear(),d.getMonth())===s};
 const due=(t,s)=>!!t.done?.[s]||(hit(t,s)&&(t.freq==='once'||s>=t.since));
-const carry=t=>t.freq==='once'||t.freq==='monthly'||(t.freq==='weekly'&&t.days?.length===1);
-function lateKey(t,now){if(!carry(t))return null;if(t.freq==='once')return t.date<now&&!t.done?.[t.date]?t.date:null;for(let i=1,s=now;i<32;i++){s=add(s,-1);if(s<t.since)return null;if(hit(t,s))return t.done?.[s]?null:s}return null}
-function items(s){const out=[],now=today();for(const t of S.todos){if(due(t,s))out.push({t,key:s,done:!!t.done?.[s]});if(carry(t)){for(const[k,v]of Object.entries(t.done||{}))if(v===s&&k<s)out.push({t,key:k,done:true,late:true});if(s===now&&!hit(t,s)){const k=lateKey(t,now);if(k)out.push({t,key:k,done:false,late:true})}}}return out}
-const sched=t=>t.freq==='daily'?'Iga päev':t.freq==='weekly'?((t.days||[]).join()==='1,2,3,4,5'?'Tööpäevadel':(t.days||[]).map(d=>D[d-1]).join(', ')):t.freq==='monthly'?(t.dom>30?'Iga kuu viimasel päeval':'Iga kuu '+t.dom+'. kuupäeval'):fd(t.date);
+const carry=t=>t.freq==='once'||t.freq==='monthly'||t.freq==='quarterly'||(t.freq==='weekly'&&t.days?.length===1);
+function lateKey(t,now){if(!carry(t))return null;if(t.freq==='once')return t.date<now&&!t.done?.[t.date]?t.date:null;const span=t.freq==='quarterly'?97:32;for(let i=1,s=now;i<span;i++){s=add(s,-1);if(s<t.since)return null;if(hit(t,s))return t.done?.[s]?null:s}return null}
+function nextDueDate(t,s){const d=pd(s);let y=d.getFullYear(),m=d.getMonth();for(let i=0;i<4;i++){if(isDueMonth(t,y,m)){const due=monthDue(t,y,m);if(due>=s)return due}m++;if(m>11){m=0;y++}}return null}
+function upcoming(t,s){if((t.freq!=='monthly'&&t.freq!=='quarterly')||s<t.since)return null;const due=nextDueDate(t,s);if(!due||t.done?.[due])return null;return s>=add(due,-6)&&s<due?due:null}
+function items(s){const out=[],now=today();for(const t of S.todos){if(due(t,s))out.push({t,key:s,done:!!t.done?.[s]});else{const k=upcoming(t,s);if(k)out.push({t,key:k,done:false,soon:true})}if(carry(t)){for(const[k,v]of Object.entries(t.done||{}))if(v===s&&k<s)out.push({t,key:k,done:true,late:true});if(s===now&&!hit(t,s)){const k=lateKey(t,now);if(k)out.push({t,key:k,done:false,late:true})}}}return out}
+const sched=t=>t.freq==='daily'?'Iga päev':t.freq==='weekly'?((t.days||[]).join()==='1,2,3,4,5'?'Tööpäevadel':(t.days||[]).map(d=>D[d-1]).join(', ')):t.freq==='monthly'?(t.dom>30?'Iga kuu viimasel päeval':'Iga kuu '+t.dom+'. kuupäeval'):t.freq==='quarterly'?(t.dom>30?'Iga kvartal viimasel päeval':'Iga kvartal '+t.dom+'. kuupäeval'):fd(t.date);
 function rate(t){let n=0,k=0;const now=today();for(let i=0;i<30;i++){const s=add(now,-i);if(due(t,s)&&(i||t.done?.[s])){n++;if(t.done?.[s])k++}}return n?`, 30 päeva jooksul ${k}/${n} tehtud`:''}
 function drawDay(){
  const now=today(),it=items(day),n=it.filter(x=>x.done).length;
@@ -31,11 +37,11 @@ function drawDay(){
  $('week').innerHTML=D.map((x,i)=>{const s=add(m,i),a=items(s),p=a.length?a.filter(y=>y.done).length/a.length*100:0;return`<button data-d="${s}" aria-pressed="${s===day}" aria-label="${DL[i]}, ${fd(s)}, ${a.filter(y=>y.done).length}/${a.length} tehtud"><i><b style="height:${p}%"></b></i>${x}<span>${pd(s).getDate()}</span></button>`}).join('');
  if(f)$('week').querySelector(`[data-d="${f}"]`)?.focus();
  const fc=document.activeElement?.id;
- $('todos').innerHTML=it.map(x=>`<li><label class="tick"><input type="checkbox" id="c-${esc(x.t.id)}-${x.key}" data-t="${esc(x.t.id)}" data-k="${x.key}" ${x.done?'checked':''}><span><b>${esc(x.t.title)}</b><small class="${x.late&&!x.done?'bad':''}">${x.late?'Tähtaeg oli '+fd(x.key):esc(sched(x.t))}</small></span></label></li>`).join('')||(S.todos.length?'<li class="soft" style="padding:16px 0">Sel päeval pole midagi kavas.</li>':'');
+ $('todos').innerHTML=it.map(x=>{const p=x.t.person&&person(x.t.person);return`<li><label class="tick"><input type="checkbox" id="c-${esc(x.t.id)}-${x.key}" data-t="${esc(x.t.id)}" data-k="${x.key}" ${x.done?'checked':''}><span><b>${esc(x.t.title)}</b>${p?` <span class="soft">· ${esc(p.name)}</span>`:''}<small class="${x.late&&!x.done?'bad':x.soon?'warn':''}">${x.late?'Tähtaeg oli '+fd(x.key):x.soon?'Varsti, tähtaeg '+fd(x.key):esc(sched(x.t))}</small></span></label></li>`}).join('')||(S.todos.length?'<li class="soft" style="padding:16px 0">Sel päeval pole midagi kavas.</li>':'');
  if(fc?.startsWith('c-'))$(fc)?.focus();
  $('tempty').hidden=!!S.todos.length;
  const a=S.todos.filter(t=>!(t.freq==='once'&&t.done?.[t.date]));$('all').hidden=!a.length;
- $('alll').innerHTML=a.map(t=>`<li class="row" style="padding:10px 0"><div class="g"><b style="overflow-wrap:anywhere">${esc(t.title)}</b><div class="soft">${esc(sched(t))}${t.freq==='once'?'':rate(t)}</div></div><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`).join('');
+ $('alll').innerHTML=a.map(t=>{const p=t.person&&person(t.person);return`<li class="row" style="padding:10px 0"><div class="g"><b style="overflow-wrap:anywhere">${esc(t.title)}</b><div class="soft">${esc(sched(t))}${t.freq==='once'?'':rate(t)}${p?' · '+esc(p.name):''}</div></div><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`}).join('');
  drawYear();const w=waiting();$('wait').hidden=!w.length;
  $('waitl').innerHTML=w.map(([k,p])=>`<li class="row" style="padding:10px 0"><div class="g"><b style="overflow-wrap:anywhere">${esc(k.name)}</b><div class="soft">${plabel(p,1)}</div></div><button data-fill="${esc(k.id)}" data-p="${p}">Täida</button></li>`).join('');
 }
@@ -71,8 +77,14 @@ function drawNotes(){
  const n=S.notes.find(x=>x.id===cur);
  for(const i of['npin','ncopy','ndel'])$(i).hidden=!n;$('npin').textContent=n?.pinned?'Vabasta':'Kinnita';
  if(n&&!dirty&&!saving&&document.activeElement!==$('nt')&&document.activeElement!==$('nx')){if($('nt').value!==n.title)$('nt').value=n.title;if($('nx').value!==n.body)$('nx').value=n.body}
- if(cur&&!n&&!dirty&&!saving&&got.notes)openNote(null);
+ if(cur&&!n&&!dirty&&!saving&&got.notes)return openNote(null);
+ if(cur&&document.activeElement!==$('nperson')){$('nperson').innerHTML='<option value="">Pole</option>'+personOptions(n?.person);$('nperson').value=n?.person||''}
+ notePanel(n?.person)
 }
+function notePanel(pid){const p=pid&&person(pid);$('npanel').hidden=!p;if(!p)return;const ts=S.todos.filter(t=>t.person===pid);
+ $('npanel').innerHTML=`<h3>${esc(p.name)} ülesanded</h3>`+(ts.length?'<ul>'+ts.map(t=>`<li><span class="g" style="overflow-wrap:anywhere">${esc(t.title)}</span><button class="bare" data-et="${esc(t.id)}">Muuda</button></li>`).join('')+'</ul>':'<p class="soft">Selle inimesega pole veel ühtegi to-do\'t seotud.</p>')}
+function saveNotePerson(pid){const n=S.notes.find(x=>x.id===cur);const d={person:pid||null};write('notes/'+cur,n?'update':'set',n?d:{title:$('nt').value,body:$('nx').value,pinned:false,created:Date.now(),updated:Date.now(),...d}).then(()=>notePanel(pid))}
+$('nperson').onchange=()=>{if(!cur){cur=uid();got.fresh=cur}saveNotePerson($('nperson').value)};
 function openNote(id,stay){if(dirty)saveNote();cur=id;dirty=false;const n=S.notes.find(x=>x.id===id);$('nt').value=n?.title||'';$('nx').value=n?.body||'';$('nst').textContent=n?'Salvestatud':'';if(!stay)$('markmed').classList.toggle('open',!!id);drawNotes()}
 async function saveNote(){clearTimeout(timer);if(!dirty||!db)return;if(saving){timer=setTimeout(saveNote,300);return}
  const id=cur,title=$('nt').value,body=$('nx').value;dirty=false;
@@ -92,13 +104,17 @@ addEventListener('visibilitychange',()=>{if(document.hidden)saveNote();else tick
 
 // ---- vormid
 $('fdays').insertAdjacentHTML('beforeend',D.map((x,i)=>`<label>${x}<input type="checkbox" id="fd${i+1}" value="${i+1}" aria-label="${DL[i]}"></label>`).join(''));
-const freqUI=()=>{const f=$('ffreq').value;$('fdays').hidden=f!=='weekly';$('ldom').hidden=f!=='monthly';$('ldate').hidden=f!=='once'};$('ffreq').onchange=freqUI;
-function openTodo(t={},id=null){edit={kind:'todo',id};$('dth').textContent=id?'Muuda ülesannet':'Uus ülesanne';$('ftitle').value=t.title||'';$('ffreq').value=t.freq||'daily';for(let i=1;i<8;i++)$('fd'+i).checked=(t.days||[wd(day)]).includes(i);$('fdom').value=t.dom||pd(day).getDate();$('fdate').value=t.date||day;$('fterr').hidden=true;$('dt').querySelector('[data-del]').hidden=!id;freqUI();$('dt').showModal()}
+const freqUI=()=>{const f=$('ffreq').value;$('fdays').hidden=f!=='weekly';$('ldom').hidden=f!=='monthly'&&f!=='quarterly';$('ldate').hidden=f!=='once'};$('ffreq').onchange=freqUI;
+function personOptions(sel){return S.people.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?'selected':''}>${esc(p.name)}</option>`).join('')}
+function personUI(sel){$('fperson').innerHTML='<option value="">Pole</option>'+personOptions(sel)+`<option value="_new">+ Uus inimene</option>`;$('fperson').value=sel||'';$('lpersonnew').hidden=true;$('fpersonnew').value=''}
+$('fperson').onchange=()=>{$('lpersonnew').hidden=$('fperson').value!=='_new'};
+function openTodo(t={},id=null){edit={kind:'todo',id};$('dth').textContent=id?'Muuda ülesannet':'Uus ülesanne';$('ftitle').value=t.title||'';$('ffreq').value=t.freq||'daily';for(let i=1;i<8;i++)$('fd'+i).checked=(t.days||[wd(day)]).includes(i);$('fdom').value=t.dom||pd(day).getDate();$('fdate').value=t.date||day;personUI(t.person||'');$('fterr').hidden=true;$('dt').querySelector('[data-del]').hidden=!id;freqUI();$('dt').showModal()}
 function openKpi(k={},id=null){edit={kind:'kpi',id};$('dkh').textContent=id?'Muuda KPI-d':'Uus KPI';$('kname').value=k.name||'';$('ktarget').value=k.target==null?'':String(k.target).replace('.',',');$('kunit').value=k.unit||'';$('kper').value=k.period||'month';$('kper').disabled=!!id&&Object.values(k.results||{}).some(r=>r?.v!=null);$('kdir').value=k.dir||'up';$('fkerr').hidden=true;$('knote').hidden=!id;$('dk').querySelector('[data-del]').hidden=!id;$('dk').showModal()}
 const err=(i,t)=>{$(i).textContent=t;$(i).hidden=false};
-$('ft').onsubmit=async e=>{e.preventDefault();const f=$('ffreq').value,days=[1,2,3,4,5,6,7].filter(i=>$('fd'+i).checked),title=$('ftitle').value.trim(),dom=Math.round(+$('fdom').value),date=$('fdate').value;
- if(!title)return err('fterr','Kirjuta, mida teha.');if(f==='weekly'&&!days.length)return err('fterr','Vali vähemalt üks päev.');if(f==='monthly'&&!(dom>=1&&dom<=31))return err('fterr','Kuupäev peab olema 1 kuni 31.');if(f==='once'&&!date)return err('fterr','Vali kuupäev.');
- const o=S.todos.find(t=>t.id===edit.id),d={title,freq:f,days:f==='weekly'?days:[],dom:f==='monthly'?dom:null,date:f==='once'?date:null};
+$('ft').onsubmit=async e=>{e.preventDefault();const f=$('ffreq').value,days=[1,2,3,4,5,6,7].filter(i=>$('fd'+i).checked),title=$('ftitle').value.trim(),dom=Math.round(+$('fdom').value),date=$('fdate').value,newName=$('fpersonnew').value.trim();
+ if(!title)return err('fterr','Kirjuta, mida teha.');if(f==='weekly'&&!days.length)return err('fterr','Vali vähemalt üks päev.');if((f==='monthly'||f==='quarterly')&&!(dom>=1&&dom<=31))return err('fterr','Kuupäev peab olema 1 kuni 31.');if(f==='once'&&!date)return err('fterr','Vali kuupäev.');if($('fperson').value==='_new'&&!newName)return err('fterr','Kirjuta uue inimese nimi.');
+ let person=$('fperson').value;if(person==='_new'){person=uid();await write('people/'+person,'set',{name:newName,created:Date.now()})}
+ const o=S.todos.find(t=>t.id===edit.id),d={title,freq:f,days:f==='weekly'?days:[],dom:(f==='monthly'||f==='quarterly')?dom:null,date:f==='once'?date:null,person:person||null};
  const same=o&&o.freq===d.freq&&(o.days||[]).join()===d.days.join()&&(o.dom??null)===d.dom;d.since=same?o.since:today();$('dt').close();
  if(edit.id)write('todos/'+edit.id,'update',d);else write('todos/'+uid(),'set',{...d,done:{},created:Date.now()})};
 $('fk').onsubmit=async e=>{e.preventDefault();const name=$('kname').value.trim(),target=num($('ktarget').value);if(!name)return err('fkerr','Anna näitajale nimi.');if(target==null)return err('fkerr','Eesmärk peab olema number, nt 12 500 või 3,5.');
@@ -127,15 +143,16 @@ $('kl').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,
 function show(v){view=['tana','kpi','markmed'].includes(v)?v:'tana';for(const s of document.querySelectorAll('[data-v]'))s.hidden=s.id!==view;for(const a of document.querySelectorAll('nav a'))a.hash==='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
 addEventListener('hashchange',()=>{show(location.hash.slice(1));scrollTo(0,0)});
 function tickDay(){const n=today();if(n!==lastToday){if(day===lastToday)day=n;lastToday=n;drawDay();drawKpiSafe()}}setInterval(tickDay,60000);
-const draw={todos:drawDay,kpis:()=>{drawKpiSafe();drawDay()},notes:drawNotes};
+const draw={todos:drawDay,kpis:()=>{drawKpiSafe();drawDay()},notes:drawNotes,people:()=>{drawDay();drawNotes()}};
+const ready=()=>got.todos&&got.kpis&&got.notes&&got.people;
 function start(){
  show(location.hash.slice(1));
  db=window.store;
- for(const c of['todos','kpis','notes'])db.collection(c).onSnapshot(s=>{
-  S[c]=s.docs.map(x=>({...x.data(),id:x.id}));if(c==='todos')S[c].sort((a,b)=>(a.created||0)-(b.created||0));if(c==='kpis')S[c].sort((a,b)=>(a.order||0)-(b.order||0));
+ for(const c of['todos','kpis','notes','people'])db.collection(c).onSnapshot(s=>{
+  S[c]=s.docs.map(x=>({...x.data(),id:x.id}));if(c==='todos')S[c].sort((a,b)=>(a.created||0)-(b.created||0));if(c==='kpis')S[c].sort((a,b)=>(a.order||0)-(b.order||0));if(c==='people')S[c].sort((a,b)=>(a.created||0)-(b.created||0));
   if(!s.metadata.fromCache)got[c]=1;
-  if(got.todos&&got.kpis&&got.notes&&$('app').hidden){$('msg').hidden=true;$('app').hidden=false;drawDay();drawKpi();drawNotes()}
-  else if(!$('app').hidden){if(got.todos&&got.kpis&&got.notes)$('msg').hidden=true;if(c==='notes'&&got.fresh&&got.fresh===cur&&!S.notes.some(n=>n.id===cur)&&!dirty&&!saving)return;draw[c]()}
+  if(ready()&&$('app').hidden){$('msg').hidden=true;$('app').hidden=false;drawDay();drawKpi();drawNotes()}
+  else if(!$('app').hidden){if(ready())$('msg').hidden=true;if(c==='notes'&&got.fresh&&got.fresh===cur&&!S.notes.some(n=>n.id===cur)&&!dirty&&!saving)return;draw[c]()}
  })}
 start();
 }

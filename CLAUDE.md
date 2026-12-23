@@ -25,9 +25,12 @@ Rakendus on valmis ja testitud kohalikult (`npm test`, päris Postgres PGlite'is
 - CSP lubab skripte ainult omaenda failidest: ei inline-skripte ega CDN-i.
 
 ## Andmed
-- `todos`: title, freq (daily|weekly|monthly|once), days [1–7, E=1], dom, date, since, done {kuupäev: tegemise kuupäev|null}
+- `todos`: title, freq (daily|weekly|monthly|quarterly|once), days [1–7, E=1], dom, date, since, done {kuupäev: tegemise kuupäev|null}, person (people.id|null)
 - `kpis`: name, unit, target, period (week|month|quarter), dir (up|down), results {"2026-12"|"2026-W52"|"2026-Q4": {v, t}}; t on selle perioodi eesmärk
-- `notes`: title, body, pinned, created, updated
+- `notes`: title, body, pinned, created, updated, person (people.id|null) — kui täidetud, on tegu 1:1 märkmega ja märkme vaates näeb selle inimese to-do'sid
+- `people`: name, created — meeskonnaliikmed, kellega saab siduda to-do'sid ja 1:1 märkmeid. Luuakse jooksvalt to-do või märkme vormist ("+ Uus inimene").
+
+Kuu/kvartali ülesanne (`monthly`/`quarterly`) ilmub to-do nimekirja 7 päeva enne tähtaega ("Varsti"), kaob kui tehtud, ja tuleb uuesti tagasi alles järgmise perioodi tähtaja lähenedes. Loogika on `app.js`: `upcoming()`/`nextDueDate()`; see on eraldi `hit()`-st, et 30 päeva statistika (`rate()`) ei läheks untäpseks.
 
 ## Kujundus
-Jahedad pastellid: lavendel, münt, taevasinine, roosa, tumevioletne tekst. **Ei mingeid pruunikaid, kollakaid ega seepia toone.** Filosoofia: `design/Taidetud_ruut.md`, pilt: `design/Minu_toopult_prototyyp.png`.
+Valge taust, rohekad pastelltoonid (tume oliiv, kreemikas, salvei, teravärv) — vt `design/Taidetud_ruut.md` ja `:root` muutujad `public/index.html`-is. **Ei mingeid lavendleid, roosasid ega sinakaid toone.** Pilt: `design/Minu_toopult_prototyyp.png` (vana, lavendlipõhine kujundus — värvipalett on sellest edasi liikunud, vt kasutaja antud roheline palett).
