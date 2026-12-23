@@ -92,10 +92,9 @@ window.store = {
   watch: f => { watchers.add(f); f() },
   info: () => ({ ...state, cloud: !!sb, session, email: user?.email, unsent: load().outbox.length }),
   sync,
-  async login(email, password) {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.status === 400 ? 'E-post või parool on vale.' : error.status === 429 ? 'Liiga palju katseid. Oota veidi.' : 'Sisselogimine ei õnnestunud. Kontrolli internetti.');
-    signedIn(data.user);
+  async loginGoogle() {
+    const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.href } });
+    if (error) throw new Error('Sisselogimine ei õnnestunud. Kontrolli internetti.');
   },
   async logout() {
     await sync();

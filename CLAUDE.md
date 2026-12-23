@@ -8,7 +8,7 @@ Rakendus on valmis ja testitud kohalikult (`npm test`, päris Postgres PGlite'is
 ## Järgmised sammud (selles järjekorras)
 1. `npm install && npm test`. Kõik peab läbima.
 2. Supabase: küsi kasutajalt, kas uus projekt või olemasolev, ja ütle hind enne loomist. Käivita `supabase/migrations/0001_items.sql`.
-3. Supabase'i töölaual teeb kasutaja ise: Authentication → keela uute kasutajate registreerimine; Users → lisa endale kasutaja e-posti ja parooliga. Ära küsi parooli vestluses.
+3. Sisselogimine käib Google'iga (`public/db.js`: `loginGoogle`, kutsub `signInWithOAuth({provider:'google'})`). Kasutaja teeb ise: Google Cloud Console'is OAuth kliendi loomine (Authorized redirect URI: `https://<projekt-ref>.supabase.co/auth/v1/callback`) ja selle Client ID + Secret panemine Supabase'i töölauale Authentication → Providers → Google. Seal ka Authentication → keela uute kasutajate registreerimine, nii et sisse pääseb ainult see, kelle oled ise Users alt kontole lisanud (sama e-post, mis Google'i kontol). Secret ei käi kunagi vestluse ega koodi kaudu.
 4. Pane projekti URL ja publishable key faili `public/config.js`. Mitte kunagi secret/service_role võtit.
 5. Käivita Supabase'i turvakontroll (advisors) ja paranda leiud.
 6. Vercel: juurkaust on see kaust, seaded on `vercel.json`-is, ehitussammu pole. Küsi luba enne avalikku aadressi.
