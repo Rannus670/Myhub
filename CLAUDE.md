@@ -25,7 +25,7 @@ Rakendus on valmis ja testitud kohalikult (`npm test`, päris Postgres PGlite'is
 - CSP lubab skripte ainult omaenda failidest: ei inline-skripte ega CDN-i.
 
 ## Andmed
-- `todos`: title, freq (daily|weekly|monthly|quarterly|once), days [1–7, E=1], dom, date, since, done {kuupäev: tegemise kuupäev|null}, person (people.id|null)
+- `todos`: title, freq (daily|weekly|monthly|quarterly|once), days [1–7, E=1], dom, date, since, done {kuupäev: tegemise kuupäev|null}, person (people.id|null), note (string, valikuline vaba tekst, kuvatakse nii tänase päeva kui "Kõik ülesanded" nimekirjas)
 - `kpis`: name, unit, target, period (week|month|quarter), dir (up|down), results {"2026-12"|"2026-W52"|"2026-Q4": {v, t}}; t on selle perioodi eesmärk. prevYear (number|null) — eelmise aasta tulemus kokku, valikuline, käsitsi sisestatud.
 - `notes`: title, body, pinned, created, updated, person (people.id|null) — kui täidetud, on tegu 1:1 märkmega ja märkme vaates näeb selle inimese to-do'sid, tags (string[], kuni 20) — vabalt sisestatud sildid, kuvatakse filtrina märkmete nimekirja kohal.
 - `people`: name, created — meeskonnaliikmed, kellega saab siduda to-do'sid ja 1:1 märkmeid. Luuakse jooksvalt to-do või märkme vormist ("+ Uus inimene").
