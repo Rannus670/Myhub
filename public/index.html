@@ -50,9 +50,6 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 .tick input:checked{background:var(--ink)}.tick input:checked::after{content:"";width:7px;height:13px;border:solid var(--bg);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
 .tick span{flex:1;overflow-wrap:anywhere}.tick small{display:block;font-size:14px;color:var(--soft)}.tick small.bad{color:var(--bad)}.tick small.warn{color:var(--pink)}.tick input:checked+span b{text-decoration:line-through;color:var(--soft)}
 #day section{margin-top:36px}
-#year{grid-column:1/-1;border-top:2px solid var(--ink);margin:0 max(16px,3vw) 60px;padding-top:18px}
-#yg{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-auto-columns:minmax(0,1fr);gap:clamp(1px,.25vw,4px);margin:14px 0 10px}
-#yg i{aspect-ratio:1;background:var(--fill);border-radius:12%}#yg .p{background:light-dark(#cad8c6,#3c4a36)}#yg .f{background:light-dark(#6f9566,#9dbf86)}#yg .n{box-shadow:0 0 0 2px var(--ink);background:var(--pink)}#yg .x{visibility:hidden}
 @media(max-width:760px){#tana{display:block}#week i{height:52px}#slab{gap:12px;padding-block:18px}#fig{font-size:92px}}
 </style>
 <main id="app" hidden>
@@ -66,7 +63,6 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
   <div class="empty" id="tempty"><p>Pane siia asjad, mis korduvad. Edaspidi ilmuvad need õigel päeval ise.</p><div class="chips" id="tpre"></div></div>
   <section id="wait"><h2>KPI-d ootavad tulemust</h2><ul class="list" id="waitl"></ul></section>
   <section id="all"><h2>Kõik ülesanded</h2><ul class="list" id="alll"></ul></section></div>
- <div id="year"><div class="row"><h2 class="g" id="yh"></h2><span class="soft" id="ys"></span></div><div id="yg" role="img"></div><p class="soft">Iga ruut on päev. Tumelilla: kõik tehtud, helelilla: osa tehtud, roosa: täna.</p></div>
 </div>
 
 <style>
@@ -74,16 +70,17 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 #kl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}
 .k{border-top:2px solid var(--ink);padding:18px 0 32px;margin-top:18px}
 .k .big{font-size:52px;font-weight:800;line-height:1.1;letter-spacing:-.03em;margin:6px 0 10px;overflow-wrap:anywhere}.k .big mark{background:var(--mint);border-radius:10px;color:#33382b;padding:0 10px;margin-left:-4px}
-.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:14px 0}
-.bars button{background:none;padding:0 0 4px;font-size:13px;display:grid;gap:4px;border-radius:6px}
+.bars{display:flex;gap:6px;margin:14px 0;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}
+.bars button{flex:0 0 52px;background:none;padding:0 0 4px;font-size:13px;display:grid;gap:4px;border-radius:6px;scroll-snap-align:end}
 .bars i{position:relative;display:flex;align-items:end;height:120px;background:var(--fill);border-radius:5px}
 .bars i b{width:100%;background:var(--sky);border-radius:5px 5px 0 0}.bars .ok b{background:light-dark(#82a595,#9dbf86)}
 .bars i u{position:absolute;left:0;right:0;border-top:3px solid var(--rose)}
+.bars i u.avg{border-top:2px dashed var(--deep)}
 .bars button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink);background:var(--fill)}
 .k form{display:flex;gap:6px;align-items:end}.k form label{flex:1 1 90px}.k form .bare{padding:8px 11px}
 </style>
 <div id="kpi" class="wrap" data-v><div class="row"><h2 class="g">KPI-d</h2><button class="main" data-new="kpi">Lisa KPI</button></div>
- <p class="soft" id="khelp">Roosa joon on eesmärk, roheline tulp täidetud. Vajuta tulbale, et tulemust muuta.</p>
+ <p class="soft" id="khelp">Roosa joon on eesmärk, katkendlik joon aasta keskmine, roheline tulp täidetud. Vajuta tulbale, et tulemust muuta. Tulbad kerivad küljele, kui neid on rohkem kui mahub.</p>
  <div class="empty" id="kempty"><p>Vali kuni viis näitajat, mille järgi tegelikult otsuseid teed. Ülejäänu on statistika.</p><div class="chips" id="kpre"></div></div>
  <div id="kl"></div></div>
 
@@ -91,16 +88,22 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 #nb{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2.2fr);gap:36px;margin-top:16px}
 #nl{list-style:none;margin:8px 0 0;padding:0}#nl button{width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 8px;font-weight:500}
 #nl button[aria-current]{background:light-dark(#eaf1e4,#3a4a33)}#nl b,#nl span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#nt{border:0;padding:4px 0;font-size:30px;font-weight:800;line-height:1.2;background:none}#nx{border:0;padding:8px 0;min-height:46vh;resize:none;background:none;line-height:1.65;display:block;max-width:70ch;field-sizing:content}
+#nt{border:0;padding:4px 0;font-size:30px;font-weight:800;line-height:1.2;background:none}
+#nx{padding:14px 16px;min-height:42vh;resize:none;background:var(--bg);line-height:1.65;display:block;max-width:70ch;field-sizing:content;border:1px solid var(--line);border-radius:10px;margin-top:10px}
+#ntagbar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}#ntagbar button{min-height:0;padding:5px 11px;font-size:13px;font-weight:600;color:var(--soft)}#ntagbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#ntags{max-width:280px}
 #npanel{margin:12px 0;padding:10px 14px;background:var(--fill);border-radius:10px;max-width:70ch}#npanel h3{font-size:15px;margin-bottom:6px}#npanel ul{list-style:none;margin:0;padding:0}#npanel li{padding:4px 0;display:flex;gap:8px}#npanel li input{width:auto;min-height:0}
 #back{display:none}
 @media(max-width:700px){#nb{display:block}#markmed.open #side,#markmed.open #nhead{display:none}#markmed:not(.open) #ed{display:none}#back{display:block;white-space:nowrap}#ed .row{gap:2px;margin-bottom:10px}#ed .bare{padding:8px 10px}}
 </style>
 <div id="markmed" class="wrap" data-v><div class="row" id="nhead"><h2 class="g">Märkmed</h2><button class="main" id="nnew">Uus märge</button></div>
- <div id="nb"><div id="side"><input id="q" type="search" placeholder="Otsi märkmetest" aria-label="Otsi märkmetest"><ul id="nl"></ul><p class="soft" id="nempty" style="padding:16px 0"></p></div>
+ <div id="nb"><div id="side"><input id="q" type="search" placeholder="Otsi märkmetest" aria-label="Otsi märkmetest"><div id="ntagbar" hidden role="group" aria-label="Filtreeri sildi järgi"></div><ul id="nl"></ul><p class="soft" id="nempty" style="padding:16px 0"></p></div>
  <div id="ed"><div class="row"><button id="back">← Kõik</button><span class="g"></span><button class="bare" id="npin">Kinnita</button><button class="bare" id="ncopy">Kopeeri</button><button class="bare" id="ndel">Kustuta</button></div>
  <p class="soft" id="nst" role="status" style="min-height:21px"></p><input id="nt" placeholder="Pealkiri" aria-label="Pealkiri">
+ <div class="row" style="flex-wrap:wrap;gap:12px 16px;margin:6px 0 4px">
  <label class="soft" style="display:flex;gap:8px;align-items:center;max-width:280px">1:1 inimesega<select id="nperson"><option value="">Pole</option></select></label>
+ <label class="soft" style="display:flex;gap:8px;align-items:center;max-width:320px">Sildid<input id="ntags" placeholder="koosolek, idee, …" aria-label="Sildid, komaga eraldatud"></label>
+ </div>
  <div id="npanel" hidden></div>
  <textarea id="nx" placeholder="Kirjuta siia. Salvestub ise." aria-label="Märkme sisu"></textarea></div></div></div>
 </main>
@@ -135,6 +138,7 @@ dialog form{display:grid;gap:16px}dialog label{display:grid;gap:4px;font-weight:
  <div class="two"><label>Eesmärk<input id="ktarget" required inputmode="decimal" autocomplete="off"></label><label>Ühik<input id="kunit" maxlength="12" placeholder="€, tk, %" autocomplete="off"></label></div>
  <div class="two"><label>Periood<select id="kper"><option value="week">Nädal</option><option value="month">Kuu</option><option value="quarter">Kvartal</option></select></label>
  <label>Hea on<select id="kdir"><option value="up">rohkem</option><option value="down">vähem</option></select></label></div>
+ <label>Eelmise aasta tulemus kokku (valikuline)<input id="kprev" inputmode="decimal" autocomplete="off" placeholder="nt 51 000"></label>
  <p class="soft" id="knote" hidden>Uus eesmärk kehtib käesolevast perioodist. Varem täidetud perioodid jäävad vana eesmärgi juurde.</p>
  <p class="bad" id="fkerr" role="alert" hidden></p>
  <div class="row"><button type="button" class="bare" data-del hidden>Kustuta</button><span class="g"></span><button type="button" data-close>Loobu</button><button class="main">Salvesta</button></div></form></dialog>

@@ -28,6 +28,7 @@ function upcoming(t,s){if((t.freq!=='monthly'&&t.freq!=='quarterly')||s<t.since)
 function items(s){const out=[],now=today();for(const t of S.todos){if(due(t,s))out.push({t,key:s,done:!!t.done?.[s]});else{const k=upcoming(t,s);if(k)out.push({t,key:k,done:false,soon:true})}if(carry(t)){for(const[k,v]of Object.entries(t.done||{}))if(v===s&&k<s)out.push({t,key:k,done:true,late:true});if(s===now&&!hit(t,s)){const k=lateKey(t,now);if(k)out.push({t,key:k,done:false,late:true})}}}return out}
 const sched=t=>t.freq==='daily'?'Iga päev':t.freq==='weekly'?((t.days||[]).join()==='1,2,3,4,5'?'Tööpäevadel':(t.days||[]).map(d=>D[d-1]).join(', ')):t.freq==='monthly'?(t.dom>30?'Iga kuu viimasel päeval':'Iga kuu '+t.dom+'. kuupäeval'):t.freq==='quarterly'?(t.dom>30?'Iga kvartal viimasel päeval':'Iga kvartal '+t.dom+'. kuupäeval'):fd(t.date);
 function rate(t){let n=0,k=0;const now=today();for(let i=0;i<30;i++){const s=add(now,-i);if(due(t,s)&&(i||t.done?.[s])){n++;if(t.done?.[s])k++}}return n?`, 30 päeva jooksul ${k}/${n} tehtud`:''}
+function currentKey(t,now=today()){if(t.freq==='once')return t.date;if(t.freq==='daily'||t.freq==='weekly')return now;return nextDueDate(t,now)||now}
 function drawDay(){
  const now=today(),it=items(day),n=it.filter(x=>x.done).length;
  $('dname').textContent=DL[wd(day)-1]+', '+fd(day);$('tod').hidden=day===now;
@@ -41,12 +42,10 @@ function drawDay(){
  if(fc?.startsWith('c-'))$(fc)?.focus();
  $('tempty').hidden=!!S.todos.length;
  const a=S.todos.filter(t=>!(t.freq==='once'&&t.done?.[t.date]));$('all').hidden=!a.length;
- $('alll').innerHTML=a.map(t=>{const p=t.person&&person(t.person);return`<li class="row" style="padding:10px 0"><div class="g"><b style="overflow-wrap:anywhere">${esc(t.title)}</b><div class="soft">${esc(sched(t))}${t.freq==='once'?'':rate(t)}${p?' · '+esc(p.name):''}</div></div><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`}).join('');
- drawYear();const w=waiting();$('wait').hidden=!w.length;
+ $('alll').innerHTML=a.map(t=>{const p=t.person&&person(t.person),k=currentKey(t);return`<li class="row" style="padding:10px 0"><label class="tick g" style="min-height:0;padding:0"><input type="checkbox" id="ca-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}${p?' · '+esc(p.name):''}</small></span></label><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`}).join('');
+ const w=waiting();$('wait').hidden=!w.length;
  $('waitl').innerHTML=w.map(([k,p])=>`<li class="row" style="padding:10px 0"><div class="g"><b style="overflow-wrap:anywhere">${esc(k.name)}</b><div class="soft">${plabel(p,1)}</div></div><button data-fill="${esc(k.id)}" data-p="${p}">Täida</button></li>`).join('');
 }
-
-function drawYear(){const y=day.slice(0,4),now=today();let s=mon(y+'-01-01'),h='',full=0;for(;s<=y+'-12-31';s=add(s,1)){if(s.slice(0,4)!==y){h+='<i class="x"></i>';continue}const a=s<=now?items(s):[],n=a.filter(x=>x.done).length,f=a.length&&n===a.length;if(f)full++;h+=`<i class="${s===now?'n':f?'f':n?'p':''}"></i>`}$('yg').innerHTML=h;$('yh').textContent=y;$('ys').textContent=full===1?'1 täis päev':full+' täis päeva';$('yg').setAttribute('aria-label',y+': '+$('ys').textContent)}
 
 // ---- KPI
 const pkey=(per,s)=>{const d=pd(s);if(per==='month')return s.slice(0,7);if(per==='quarter')return d.getFullYear()+'-Q'+(Math.floor(d.getMonth()/3)+1);const th=pd(add(mon(s),3)),y=th.getFullYear(),n=1+Math.round((pd(mon(s))-pd(mon(y+'-01-04')))/6048e5);return y+'-W'+pad(n)};
@@ -55,46 +54,63 @@ const back=(per,n)=>{let s=pstart(per,today());if(per==='week')return add(s,-7*n
 const plabel=(p,long)=>{const[y,r]=p.split('-');if(r[0]==='W')return long?`${+r.slice(1)}. nädal ${y}`:'N'+(+r.slice(1));if(r[0]==='Q')return long?`${r[1]}. kvartal ${y}`:`${r[1]}.kv`;return long?`${['jaanuar','veebruar','märts','aprill','mai','juuni','juuli','august','september','oktoober','november','detsember'][r-1]} ${y}`:M[r-1]};
 const res=(k,p)=>k.results?.[p]?.v??null,tgt=(k,p)=>p<pkey(k.period,today())?(k.results?.[p]?.t??k.target):k.target,met=(k,v,t)=>k.dir==='down'?v<=t:v>=t;
 function waiting(){const out=[];for(const k of S.kpis){const p=pkey(k.period,back(k.period,1)),c=pkey(k.period,today());if(res(k,p)==null&&pkey(k.period,k.created)<=p)out.push([k,p]);if(res(k,c)==null&&pkey(k.period,add(today(),2))!==c)out.push([k,c])}return out}
+const PN=12;
+function yearStats(k){const y=pd(today()).getFullYear();let sum=0,n=0;for(const[p,r]of Object.entries(k.results||{})){if(+p.slice(0,4)!==y||r?.v==null)continue;sum+=r.v;n++}return{sum,n,avg:n?sum/n:null}}
 function drawKpi(){
  $('kempty').hidden=!!S.kpis.length;$('khelp').hidden=!S.kpis.length;
- $('kl').innerHTML=S.kpis.map(k=>{const o=off[k.id]||0,ps=[...Array(8)].map((_,i)=>pkey(k.period,back(k.period,7-i+o))),c=pkey(k.period,today());let p=sel[k.id];if(!p)p=c;
+ $('kl').innerHTML=S.kpis.map(k=>{const o=off[k.id]||0,ps=[...Array(PN)].map((_,i)=>pkey(k.period,back(k.period,PN-1-i+o))),c=pkey(k.period,today());let p=sel[k.id];if(!p)p=c;
   const v=res(k,p),t=tgt(k,p),ok=v!=null&&met(k,v,t),mx=Math.max(1e-9,...ps.flatMap(x=>[res(k,x)??0,tgt(k,x)]))*1.08,u=k.unit?' '+esc(k.unit):'',id=esc(k.id);
   const st=v==null?'Tulemus täitmata':ok?'Eesmärk täidetud':k.dir==='down'?`${nf.format(v-t)}${u} üle eesmärgi`:t>0?`${Math.floor(v/t*100)}% eesmärgist`:'Eesmärk täitmata';
+  const ys=yearStats(k),yr=pd(today()).getFullYear(),delta=k.prevYear?Math.round((ys.sum-k.prevYear)/k.prevYear*100):null;
+  const yline=ys.n?`Aasta ${yr} kokku: ${nf.format(ys.sum)}${u}${k.prevYear?`, ${delta>0?'+':''}${delta}% vs eelmine aasta (${nf.format(k.prevYear)}${u})`:''}`:'';
   return`<article class="k"><div class="row"><h3 class="g">${esc(k.name)}</h3><button data-ek="${id}" aria-label="Muuda: ${esc(k.name)}">Muuda</button></div>
   <p class="big">${v==null?'–':ok?`<mark>${nf.format(v)}${u}</mark>`:nf.format(v)+u}</p><p class="soft">${plabel(p,1).replace(/^./,c=>c.toUpperCase())}. ${st}. Eesmärk ${k.dir==='down'?'kuni':'vähemalt'} ${nf.format(t)}${u}.</p>
-  <div class="bars">${ps.map(x=>{const a=res(k,x),b=tgt(k,x);return`<button data-bar="${id}" data-p="${x}" aria-pressed="${x===p}" aria-label="${plabel(x,1)}: ${a==null?'täitmata':nf.format(a)+u}"><i class="${a!=null&&met(k,a,b)?'ok':''}"><b style="height:${Math.max(0,(a??0)/mx*100)}%"></b><u style="bottom:${Math.max(0,b/mx*100)}%"></u></i>${plabel(x)}</button>`}).join('')}</div>
-  <form data-k="${id}" data-p="${p}"><label><span class="soft" style="white-space:nowrap">Tulemus: ${plabel(p,1)}</span><input id="r-${id}" inputmode="decimal" autocomplete="off" placeholder="${v==null?'Sisesta number':''}" value="${esc(drafts[k.id+p]??(v==null?'':String(v).replace('.',',')))}"></label><button class="main">Salvesta</button><button type="button" class="bare" data-off="${id}" data-n="8" aria-label="Varasemad perioodid">←</button><button type="button" class="bare" data-off="${id}" data-n="-8" aria-label="Hilisemad perioodid" ${o?'':'disabled style="opacity:.35"'}>→</button></form></article>`}).join('');
+  ${yline?`<p class="soft">${yline}</p>`:''}
+  <div class="bars">${ps.map(x=>{const a=res(k,x),b=tgt(k,x);return`<button data-bar="${id}" data-p="${x}" aria-pressed="${x===p}" aria-label="${plabel(x,1)}: ${a==null?'täitmata':nf.format(a)+u}"><i class="${a!=null&&met(k,a,b)?'ok':''}"><b style="height:${Math.max(0,(a??0)/mx*100)}%"></b><u style="bottom:${Math.max(0,b/mx*100)}%"></u>${ys.avg!=null?`<u class="avg" style="bottom:${Math.max(0,ys.avg/mx*100)}%"></u>`:''}</i>${plabel(x)}</button>`}).join('')}</div>
+  <p class="soft" id="l-${id}">— eesmärk${ys.avg!=null?', ···· aasta keskmine':''}</p>
+  <form data-k="${id}" data-p="${p}"><label><span class="soft" style="white-space:nowrap">Tulemus: ${plabel(p,1)}</span><input id="r-${id}" inputmode="decimal" autocomplete="off" placeholder="${v==null?'Sisesta number':''}" value="${esc(drafts[k.id+p]??(v==null?'':String(v).replace('.',',')))}"></label><button class="main">Salvesta</button><button type="button" class="bare" data-off="${id}" data-n="${PN}" aria-label="Varasemad perioodid">←</button><button type="button" class="bare" data-off="${id}" data-n="${-PN}" aria-label="Hilisemad perioodid" ${o?'':'disabled style="opacity:.35"'}>→</button></form></article>`}).join('');
+ for(const b of $('kl').querySelectorAll('[aria-pressed=true]'))b.scrollIntoView({inline:'end',block:'nearest'});
 }
 function drawKpiSafe(){const a=document.activeElement;if(a?.matches?.('#kl input'))return;drawKpi()}
 
 // ---- märkmed
+const ONE_ON_ONE=`Mis on hästi läinud?\n\n\nMillega on abi vaja?\n\n\nJärgmised sammud\n\n`;
 const sorted=()=>[...S.notes].sort((a,b)=>(b.pinned?1:0)-(a.pinned?1:0)||(b.updated||0)-(a.updated||0));
 const when=ms=>{const d=new Date(ms),s=ds(d);return s===today()?pad(d.getHours())+':'+pad(d.getMinutes()):fd(s)+(d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'')};
+const parseTags=s=>[...new Set(s.split(',').map(x=>x.trim()).filter(Boolean))].slice(0,20).map(x=>x.slice(0,40));
+let activeTag=null;
 function drawNotes(){
- const q=$('q').value.trim().toLowerCase(),l=sorted().filter(n=>!q||(n.title+' '+n.body).toLowerCase().includes(q));
- $('nl').innerHTML=l.map(n=>`<li><button data-n="${esc(n.id)}" ${cur===n.id?'aria-current="true"':''}><b>${esc(n.title||n.body?.split('\n')[0]||'Pealkirjata')}</b><span class="soft">${n.pinned?'Kinnitatud, ':''}${when(n.updated)} ${esc((n.body||'').replace(/\s+/g,' ').slice(0,80))}</span></button></li>`).join('');
- $('nempty').textContent=l.length?'':q?'Selle otsinguga ei leidnud midagi.':'Siin on veel tühi. Esimene mõte on kõige raskem, edasi läheb käest ära.';
+ const q=$('q').value.trim().toLowerCase();
+ let l=sorted().filter(n=>!q||(n.title+' '+n.body).toLowerCase().includes(q));
+ if(activeTag)l=l.filter(n=>(n.tags||[]).includes(activeTag));
+ const allTags=[...new Set(S.notes.flatMap(n=>n.tags||[]))].sort((a,b)=>a.localeCompare(b,'et'));
+ $('ntagbar').hidden=!allTags.length;
+ $('ntagbar').innerHTML=allTags.map(t=>`<button data-tag="${esc(t)}" aria-pressed="${t===activeTag}">${esc(t)}</button>`).join('');
+ $('nl').innerHTML=l.map(n=>`<li><button data-n="${esc(n.id)}" ${cur===n.id?'aria-current="true"':''}><b>${esc(n.title||n.body?.split('\n')[0]||'Pealkirjata')}</b><span class="soft">${n.pinned?'Kinnitatud, ':''}${when(n.updated)} ${esc((n.body||'').replace(/\s+/g,' ').slice(0,80))}</span>${(n.tags||[]).length?`<span class="soft">${n.tags.map(t=>'#'+esc(t)).join(' ')}</span>`:''}</button></li>`).join('');
+ $('nempty').textContent=l.length?'':q||activeTag?'Selle otsinguga ei leidnud midagi.':'Siin on veel tühi. Esimene mõte on kõige raskem, edasi läheb käest ära.';
  const n=S.notes.find(x=>x.id===cur);
  for(const i of['npin','ncopy','ndel'])$(i).hidden=!n;$('npin').textContent=n?.pinned?'Vabasta':'Kinnita';
- if(n&&!dirty&&!saving&&document.activeElement!==$('nt')&&document.activeElement!==$('nx')){if($('nt').value!==n.title)$('nt').value=n.title;if($('nx').value!==n.body)$('nx').value=n.body}
+ if(n&&!dirty&&!saving&&document.activeElement!==$('nt')&&document.activeElement!==$('nx')&&document.activeElement!==$('ntags')){if($('nt').value!==n.title)$('nt').value=n.title;if($('nx').value!==n.body)$('nx').value=n.body;$('ntags').value=(n.tags||[]).join(', ')}
  if(cur&&!n&&!dirty&&!saving&&got.notes)return openNote(null);
- if(cur&&document.activeElement!==$('nperson')){$('nperson').innerHTML='<option value="">Pole</option>'+personOptions(n?.person);$('nperson').value=n?.person||''}
+ if(cur)personSelectUI(n?.person)
  notePanel(n?.person)
 }
+function personSelectUI(sel){if(document.activeElement===$('nperson'))return;$('nperson').innerHTML='<option value="">Pole</option>'+personOptions(sel);$('nperson').value=sel||''}
 function notePanel(pid){const p=pid&&person(pid);$('npanel').hidden=!p;if(!p)return;const ts=S.todos.filter(t=>t.person===pid);
  $('npanel').innerHTML=`<h3>${esc(p.name)} ülesanded</h3>`+(ts.length?'<ul>'+ts.map(t=>`<li><span class="g" style="overflow-wrap:anywhere">${esc(t.title)}</span><button class="bare" data-et="${esc(t.id)}">Muuda</button></li>`).join('')+'</ul>':'<p class="soft">Selle inimesega pole veel ühtegi to-do\'t seotud.</p>')}
-function saveNotePerson(pid){const n=S.notes.find(x=>x.id===cur);const d={person:pid||null};write('notes/'+cur,n?'update':'set',n?d:{title:$('nt').value,body:$('nx').value,pinned:false,created:Date.now(),updated:Date.now(),...d}).then(()=>notePanel(pid))}
-$('nperson').onchange=()=>{if(!cur){cur=uid();got.fresh=cur}saveNotePerson($('nperson').value)};
-function openNote(id,stay){if(dirty)saveNote();cur=id;dirty=false;const n=S.notes.find(x=>x.id===id);$('nt').value=n?.title||'';$('nx').value=n?.body||'';$('nst').textContent=n?'Salvestatud':'';if(!stay)$('markmed').classList.toggle('open',!!id);drawNotes()}
+function saveNotePerson(pid){const n=S.notes.find(x=>x.id===cur);const d={person:pid||null};write('notes/'+cur,n?'update':'set',n?d:{title:$('nt').value,body:$('nx').value,tags:parseTags($('ntags').value),pinned:false,created:Date.now(),updated:Date.now(),...d}).then(()=>notePanel(pid))}
+$('nperson').onchange=()=>{const pid=$('nperson').value;if(!cur){cur=uid();got.fresh=cur}if(pid&&!$('nx').value.trim())$('nx').value=ONE_ON_ONE;saveNotePerson(pid)};
+function openNote(id,stay){if(dirty)saveNote();cur=id;dirty=false;const n=S.notes.find(x=>x.id===id);$('nt').value=n?.title||'';$('nx').value=n?.body||'';$('ntags').value=(n?.tags||[]).join(', ');$('nst').textContent=n?'Salvestatud':'';if(!stay)$('markmed').classList.toggle('open',!!id);drawNotes()}
 async function saveNote(){clearTimeout(timer);if(!dirty||!db)return;if(saving){timer=setTimeout(saveNote,300);return}
- const id=cur,title=$('nt').value,body=$('nx').value;dirty=false;
+ const id=cur,title=$('nt').value,body=$('nx').value,tags=parseTags($('ntags').value);dirty=false;
  if(new Blob([body]).size>240000){dirty=true;$('nst').textContent='Märge on liiga pikk, jaga see kaheks';return}
- saving=true;$('nst').textContent='Salvestan…';const n=S.notes.find(x=>x.id===id),d={title,body,updated:Date.now()};
+ saving=true;$('nst').textContent='Salvestan…';const n=S.notes.find(x=>x.id===id),d={title,body,tags,updated:Date.now()};
  const ok=await write('notes/'+id,n?'update':'set',n?d:{...d,created:Date.now(),pinned:false});saving=false;
  if(cur===id){if(!ok){dirty=true;$('nst').textContent='Salvestamata'}else if(!dirty)$('nst').textContent='Salvestatud'}}
 function typed(){if(!cur){cur=uid();$('markmed').classList.add('open')}dirty=true;$('nst').textContent='Salvestan…';clearTimeout(timer);timer=setTimeout(saveNote,800)}
-$('nt').oninput=$('nx').oninput=typed;$('q').oninput=drawNotes;
-$('nnew').onclick=()=>{openNote(null);cur=uid();got.fresh=cur;$('markmed').classList.add('open');$('nt').focus()};
+$('nt').oninput=$('nx').oninput=$('ntags').oninput=typed;$('q').oninput=drawNotes;
+$('ntagbar').onclick=e=>{const b=e.target.closest('[data-tag]');if(!b)return;activeTag=activeTag===b.dataset.tag?null:b.dataset.tag;drawNotes()};
+$('nnew').onclick=()=>{openNote(null);cur=uid();got.fresh=cur;$('markmed').classList.add('open');personSelectUI('');$('nt').focus()};
 $('back').onclick=()=>openNote(null);
 $('nl').onclick=e=>{const b=e.target.closest('[data-n]');if(b)openNote(b.dataset.n)};
 $('npin').onclick=()=>{const n=S.notes.find(x=>x.id===cur);if(n)write('notes/'+cur,'update',{pinned:!n.pinned})};
@@ -109,7 +125,7 @@ function personOptions(sel){return S.people.map(p=>`<option value="${esc(p.id)}"
 function personUI(sel){$('fperson').innerHTML='<option value="">Pole</option>'+personOptions(sel)+`<option value="_new">+ Uus inimene</option>`;$('fperson').value=sel||'';$('lpersonnew').hidden=true;$('fpersonnew').value=''}
 $('fperson').onchange=()=>{$('lpersonnew').hidden=$('fperson').value!=='_new'};
 function openTodo(t={},id=null){edit={kind:'todo',id};$('dth').textContent=id?'Muuda ülesannet':'Uus ülesanne';$('ftitle').value=t.title||'';$('ffreq').value=t.freq||'daily';for(let i=1;i<8;i++)$('fd'+i).checked=(t.days||[wd(day)]).includes(i);$('fdom').value=t.dom||pd(day).getDate();$('fdate').value=t.date||day;personUI(t.person||'');$('fterr').hidden=true;$('dt').querySelector('[data-del]').hidden=!id;freqUI();$('dt').showModal()}
-function openKpi(k={},id=null){edit={kind:'kpi',id};$('dkh').textContent=id?'Muuda KPI-d':'Uus KPI';$('kname').value=k.name||'';$('ktarget').value=k.target==null?'':String(k.target).replace('.',',');$('kunit').value=k.unit||'';$('kper').value=k.period||'month';$('kper').disabled=!!id&&Object.values(k.results||{}).some(r=>r?.v!=null);$('kdir').value=k.dir||'up';$('fkerr').hidden=true;$('knote').hidden=!id;$('dk').querySelector('[data-del]').hidden=!id;$('dk').showModal()}
+function openKpi(k={},id=null){edit={kind:'kpi',id};$('dkh').textContent=id?'Muuda KPI-d':'Uus KPI';$('kname').value=k.name||'';$('ktarget').value=k.target==null?'':String(k.target).replace('.',',');$('kunit').value=k.unit||'';$('kper').value=k.period||'month';$('kper').disabled=!!id&&Object.values(k.results||{}).some(r=>r?.v!=null);$('kdir').value=k.dir||'up';$('kprev').value=k.prevYear==null?'':String(k.prevYear).replace('.',',');$('fkerr').hidden=true;$('knote').hidden=!id;$('dk').querySelector('[data-del]').hidden=!id;$('dk').showModal()}
 const err=(i,t)=>{$(i).textContent=t;$(i).hidden=false};
 $('ft').onsubmit=async e=>{e.preventDefault();const f=$('ffreq').value,days=[1,2,3,4,5,6,7].filter(i=>$('fd'+i).checked),title=$('ftitle').value.trim(),dom=Math.round(+$('fdom').value),date=$('fdate').value,newName=$('fpersonnew').value.trim();
  if(!title)return err('fterr','Kirjuta, mida teha.');if(f==='weekly'&&!days.length)return err('fterr','Vali vähemalt üks päev.');if((f==='monthly'||f==='quarterly')&&!(dom>=1&&dom<=31))return err('fterr','Kuupäev peab olema 1 kuni 31.');if(f==='once'&&!date)return err('fterr','Vali kuupäev.');if($('fperson').value==='_new'&&!newName)return err('fterr','Kirjuta uue inimese nimi.');
@@ -117,8 +133,8 @@ $('ft').onsubmit=async e=>{e.preventDefault();const f=$('ffreq').value,days=[1,2
  const o=S.todos.find(t=>t.id===edit.id),d={title,freq:f,days:f==='weekly'?days:[],dom:(f==='monthly'||f==='quarterly')?dom:null,date:f==='once'?date:null,person:person||null};
  const same=o&&o.freq===d.freq&&(o.days||[]).join()===d.days.join()&&(o.dom??null)===d.dom;d.since=same?o.since:today();$('dt').close();
  if(edit.id)write('todos/'+edit.id,'update',d);else write('todos/'+uid(),'set',{...d,done:{},created:Date.now()})};
-$('fk').onsubmit=async e=>{e.preventDefault();const name=$('kname').value.trim(),target=num($('ktarget').value);if(!name)return err('fkerr','Anna näitajale nimi.');if(target==null)return err('fkerr','Eesmärk peab olema number, nt 12 500 või 3,5.');
- const d={name,target,unit:$('kunit').value.trim(),period:$('kper').value,dir:$('kdir').value};$('dk').close();
+$('fk').onsubmit=async e=>{e.preventDefault();const name=$('kname').value.trim(),target=num($('ktarget').value),prevRaw=$('kprev').value.trim(),prevYear=prevRaw?num(prevRaw):null;if(!name)return err('fkerr','Anna näitajale nimi.');if(target==null)return err('fkerr','Eesmärk peab olema number, nt 12 500 või 3,5.');if(prevRaw&&prevYear==null)return err('fkerr','Eelmise aasta tulemus peab olema number.');
+ const d={name,target,unit:$('kunit').value.trim(),period:$('kper').value,dir:$('kdir').value,prevYear};$('dk').close();
  if(edit.id){const o=S.kpis.find(k=>k.id===edit.id);if(o&&o.period!==d.period)delete sel[o.id];write('kpis/'+edit.id,'update',d)}else write('kpis/'+uid(),'set',{...d,created:today(),order:Date.now(),results:{}})};
 for(const id of['dt','dk']){const d=$(id);d.addEventListener('close',()=>{const k=edit;setTimeout(()=>{if(edit===k)edit={}},0)});d.querySelector('[data-close]').onclick=()=>d.close();d.querySelector('[data-del]').onclick=()=>{const kp=id==='dk',x=S[kp?'kpis':'todos'].find(t=>t.id===edit.id);d.close();if(x)del(kp?'kpis':'todos',x,kp?'KPI':'Ülesanne')}}
 const TP=[{title:'Vaata päeva plaan üle',freq:'weekly',days:[1,2,3,4,5]},{title:'Nädala kokkuvõte',freq:'weekly',days:[5]},{title:'Täida KPI-d',freq:'monthly',dom:1}],KP=[{name:'Müügikäive',unit:'€',period:'month'},{name:'Uued kliendid',unit:'tk',period:'month'},{name:'Trennid',unit:'korda',period:'week'}];
@@ -133,7 +149,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  else if(x.off){off[x.off]=Math.max(0,(off[x.off]||0)+ +x.n);const k=S.kpis.find(t=>t.id===x.off);sel[x.off]=pkey(k.period,back(k.period,off[x.off]));drawKpi()}
  else if(x.fill){sel[x.fill]=x.p;off[x.fill]=0;location.hash='kpi';show('kpi');drawKpi();const i=$('r-'+x.fill);i?.scrollIntoView({block:'center'});i?.focus()}});
 $('tod').onclick=()=>{day=today();drawDay()};$('wp').onclick=()=>{day=add(day,-7);drawDay()};$('wn').onclick=()=>{day=add(day,7);drawDay()};
-$('todos').onchange=e=>{const c=e.target,t=S.todos.find(x=>x.id===c.dataset.t);if(!t)return;const k=c.dataset.k,v=c.checked?(k<today()&&carry(t)&&day===today()?today():k):null;write('todos/'+t.id,'update',{done:{[k]:v}}).then(ok=>ok||drawDay())};
+document.addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox'||!c.dataset.t)return;const t=S.todos.find(x=>x.id===c.dataset.t);if(!t)return;const k=c.dataset.k,v=c.checked?(k<today()&&carry(t)&&day===today()?today():k):null;write('todos/'+t.id,'update',{done:{[k]:v}}).then(ok=>ok||drawDay())});
 $('kl').addEventListener('input',e=>{const f=e.target.form;drafts[f.dataset.k+f.dataset.p]=e.target.value});
 $('kl').addEventListener('focusout',()=>setTimeout(drawKpiSafe,350));
 $('kl').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,k=S.kpis.find(x=>x.id===f.dataset.k),p=f.dataset.p,raw=f.querySelector('input').value,v=num(raw);if(!k)return;if(raw.trim()&&v==null)return toast('Tulemus peab olema number, nt 12 500 või 3,5.');
