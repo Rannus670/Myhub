@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="et"><head><meta charset="utf-8">
+<title>Minu tööpult</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#d5ccff"><meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icons/192.png"><link rel="apple-touch-icon" href="/icons/180.png">
+<meta name="apple-mobile-web-app-title" content="Tööpult">
+<style>
+@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(/vendor/manrope-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02FF}
+@font-face{font-family:Manrope;font-weight:200 800;font-display:swap;src:url(/vendor/manrope-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2190-2193}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1830);--ink:light-dark(#2b2550,#f4f1ff);--soft:light-dark(#625c85,#b9b2da);--line:light-dark(#e4dff5,#3a3560);--fill:light-dark(#f3f0fd,#292446);--mid:light-dark(#a9a1cc,#6c6496);--y:#d5ccff;--deep:#9583ea;--mint:#a5e6cf;--sky:light-dark(#c9e0ff,#54719f);--pink:#ffc9de;--rose:light-dark(#e0558c,#ff8fb8);--bad:light-dark(#b8264f,#ffa0b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.2;font-weight:800}h3{font-size:18px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:8px;background:var(--fill);padding:8px 14px;font-weight:700;cursor:pointer}
+button.main{background:var(--ink);color:var(--bg)}button.bare{background:none;color:var(--soft)}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--mid);border-radius:8px;background:var(--bg);padding:9px 12px;font-size:16px}
+:focus-visible{outline:3px solid light-dark(#7c69dd,#d5ccff);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}.row{display:flex;gap:10px;align-items:center}.row>.g{flex:1}.soft{color:var(--soft);font-size:14px}.bad{color:var(--bad)}
+.empty{padding:28px 0;display:grid;gap:14px;justify-items:start}.chips{display:flex;flex-wrap:wrap;gap:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;gap:16px;min-height:60px}h1{font-size:18px;font-weight:800;flex:1;white-space:nowrap}
+nav{display:flex}nav a{display:flex;align-items:center;min-height:60px;padding:0 14px;color:var(--soft);text-decoration:none;font-weight:700;border-bottom:4px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][aria-current]{border-color:var(--mint)}nav a[href="#markmed"][aria-current]{border-color:var(--pink)}
+@media(max-width:520px){header .wrap{display:block;padding-inline:0}h1{display:none}nav a{flex:1;justify-content:center;padding:0 6px}}
+#msg{padding-block:12px;font-weight:700}
+</style>
+<header><div class="wrap"><h1>Minu tööpult</h1><nav aria-label="Vaated"><a href="#tana">Täna</a><a href="#kpi">KPI-d</a><a href="#markmed">Märkmed</a></nav></div></header>
+<div class="wrap" id="msg" role="status">Laen sinu andmeid…</div>
+
+<style>
+#tana{display:grid;grid-template-columns:minmax(300px,5fr) minmax(0,7fr);max-width:1240px;margin:auto}
+#slab{background:var(--y);color:#2b2550;padding:24px max(16px,3vw);display:flex;flex-direction:column;gap:18px}#figl{margin-top:14px}
+#fig{font-size:clamp(84px,15vw,170px);font-weight:800;line-height:.9;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+#slab button{background:none;color:#2b2550}#slab :focus-visible{outline-color:#2b2550}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+#week button{padding:0 0 6px;display:grid;gap:4px;font-size:14px;justify-items:center;border-radius:8px;line-height:1.25}
+#week i{display:flex;align-items:end;width:100%;height:84px;background:#bdb0f7;border-radius:6px;overflow:hidden}#week i b{width:100%;background:var(--deep)}
+#week button[aria-pressed=true]{background:#2b2550;color:#fff}#week button[aria-pressed=true] i b{background:#fff}#week button[aria-pressed=true] i{background:#544c86;border-radius:8px 8px 0 0}
+#day{padding:24px max(16px,3vw) 60px}
+.list{list-style:none;margin:8px 0 0;padding:0}.list li{border-bottom:1px solid var(--line)}
+.tick{display:flex;gap:14px;align-items:center;min-height:60px;padding:10px 0;cursor:pointer}
+.tick input{appearance:none;flex:none;width:28px;height:28px;min-height:0;padding:0;border:2px solid var(--ink);border-radius:7px;cursor:pointer;display:grid;place-items:center}
+.tick input:checked{background:var(--ink)}.tick input:checked::after{content:"";width:7px;height:13px;border:solid var(--bg);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.tick span{flex:1;overflow-wrap:anywhere}.tick small{display:block;font-size:14px;color:var(--soft)}.tick small.bad{color:var(--bad)}.tick input:checked+span b{text-decoration:line-through;color:var(--soft)}
+#day section{margin-top:36px}
+#year{grid-column:1/-1;border-top:2px solid var(--ink);margin:0 max(16px,3vw) 60px;padding-top:18px}
+#yg{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,auto);grid-auto-columns:minmax(0,1fr);gap:clamp(1px,.25vw,4px);margin:14px 0 10px}
+#yg i{aspect-ratio:1;background:var(--fill);border-radius:12%}#yg .p{background:light-dark(#d5ccff,#574d8f)}#yg .f{background:light-dark(#9583ea,#b7a8ff)}#yg .n{box-shadow:0 0 0 2px var(--ink);background:var(--pink)}#yg .x{visibility:hidden}
+@media(max-width:760px){#tana{display:block}#week i{height:52px}#slab{gap:12px;padding-block:18px}#fig{font-size:92px}}
+</style>
+<main id="app" hidden>
+<div id="tana" data-v>
+ <div id="slab"><div class="row"><h2 class="g" id="dname"></h2><button id="tod" hidden>Täna</button></div>
+  <div><div id="fig"></div><p id="figl"></p></div>
+  <div class="row"><button id="wp" aria-label="Eelmine nädal">←</button><span class="g" id="wl" style="text-align:center"></span><button id="wn" aria-label="Järgmine nädal">→</button></div>
+  <div id="week"></div></div>
+ <div id="day"><div class="row"><h2 class="g">To-do</h2><button class="main" data-new="todo">Lisa ülesanne</button></div>
+  <ul class="list" id="todos"></ul>
+  <div class="empty" id="tempty"><p>Pane siia asjad, mis korduvad. Edaspidi ilmuvad need õigel päeval ise.</p><div class="chips" id="tpre"></div></div>
+  <section id="wait"><h2>KPI-d ootavad tulemust</h2><ul class="list" id="waitl"></ul></section>
+  <section id="all"><h2>Kõik ülesanded</h2><ul class="list" id="alll"></ul></section></div>
+ <div id="year"><div class="row"><h2 class="g" id="yh"></h2><span class="soft" id="ys"></span></div><div id="yg" role="img"></div><p class="soft">Iga ruut on päev. Tumelilla: kõik tehtud, helelilla: osa tehtud, roosa: täna.</p></div>
+</div>
+
+<style>
+#kpi,#markmed{padding-block:24px 60px}
+#kl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}
+.k{border-top:2px solid var(--ink);padding:18px 0 32px;margin-top:18px}
+.k .big{font-size:52px;font-weight:800;line-height:1.1;letter-spacing:-.03em;margin:6px 0 10px;overflow-wrap:anywhere}.k .big mark{background:var(--mint);border-radius:10px;color:#2b2550;padding:0 10px;margin-left:-4px}
+.bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:14px 0}
+.bars button{background:none;padding:0 0 4px;font-size:13px;display:grid;gap:4px;border-radius:6px}
+.bars i{position:relative;display:flex;align-items:end;height:120px;background:var(--fill);border-radius:5px}
+.bars i b{width:100%;background:var(--sky);border-radius:5px 5px 0 0}.bars .ok b{background:light-dark(#86d9bb,#a5e6cf)}
+.bars i u{position:absolute;left:0;right:0;border-top:3px solid var(--rose)}
+.bars button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink);background:var(--fill)}
+.k form{display:flex;gap:6px;align-items:end}.k form label{flex:1 1 90px}.k form .bare{padding:8px 11px}
+</style>
+<div id="kpi" class="wrap" data-v><div class="row"><h2 class="g">KPI-d</h2><button class="main" data-new="kpi">Lisa KPI</button></div>
+ <p class="soft" id="khelp">Roosa joon on eesmärk, roheline tulp täidetud. Vajuta tulbale, et tulemust muuta.</p>
+ <div class="empty" id="kempty"><p>Vali kuni viis näitajat, mille järgi tegelikult otsuseid teed. Ülejäänu on statistika.</p><div class="chips" id="kpre"></div></div>
+ <div id="kl"></div></div>
+
+<style>
+#nb{display:grid;grid-template-columns:minmax(240px,1fr) minmax(0,2.2fr);gap:36px;margin-top:16px}
+#nl{list-style:none;margin:8px 0 0;padding:0}#nl button{width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 8px;font-weight:500}
+#nl button[aria-current]{background:light-dark(#ffe6f0,#4a2f4c)}#nl b,#nl span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nt{border:0;padding:4px 0;font-size:30px;font-weight:800;line-height:1.2;background:none}#nx{border:0;padding:8px 0;min-height:46vh;resize:none;background:none;line-height:1.65;display:block;max-width:70ch;field-sizing:content}
+#back{display:none}
+@media(max-width:700px){#nb{display:block}#markmed.open #side,#markmed.open #nhead{display:none}#markmed:not(.open) #ed{display:none}#back{display:block;white-space:nowrap}#ed .row{gap:2px;margin-bottom:10px}#ed .bare{padding:8px 10px}}
+</style>
+<div id="markmed" class="wrap" data-v><div class="row" id="nhead"><h2 class="g">Märkmed</h2><button class="main" id="nnew">Uus märge</button></div>
+ <div id="nb"><div id="side"><input id="q" type="search" placeholder="Otsi märkmetest" aria-label="Otsi märkmetest"><ul id="nl"></ul><p class="soft" id="nempty" style="padding:16px 0"></p></div>
+ <div id="ed"><div class="row"><button id="back">← Kõik</button><span class="g"></span><button class="bare" id="npin">Kinnita</button><button class="bare" id="ncopy">Kopeeri</button><button class="bare" id="ndel">Kustuta</button></div>
+ <p class="soft" id="nst" role="status" style="min-height:21px"></p><input id="nt" placeholder="Pealkiri" aria-label="Pealkiri"><textarea id="nx" placeholder="Kirjuta siia. Salvestub ise." aria-label="Märkme sisu"></textarea></div></div></div>
+</main>
+<footer class="wrap row"><span class="g soft" id="sync" role="status"></span><button id="aopen">Konto ja andmed</button></footer>
+<dialog id="da" aria-labelledby="dah"><div style="display:grid;gap:16px"><h2 id="dah">Konto ja andmed</h2><p id="awho" style="overflow-wrap:anywhere"></p>
+ <form id="alogin" hidden><label>E-post<input id="aemail" type="email" required autocomplete="username"></label><label>Parool<input id="apass" type="password" required autocomplete="current-password"></label><button class="main" id="alogbtn">Logi sisse</button></form>
+ <div class="chips"><button id="aexp">Salvesta varukoopia</button><button id="aimp">Impordi varukoopia</button><input id="afile" type="file" accept=".json,application/json" hidden></div>
+ <p id="amsg" role="alert"></p><div class="row"><button class="bare" id="aout" hidden>Logi välja</button><span class="g"></span><button id="aclose">Sulge</button></div></div></dialog>
+
+<style>
+footer{padding-block:16px 28px;border-top:1px solid var(--line)}
+dialog{width:min(480px,calc(100vw - 24px));border:0;border-radius:14px;padding:22px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+dialog form{display:grid;gap:16px}dialog label{display:grid;gap:4px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#fdays{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}#fdays legend{font-weight:700;padding:0 0 4px}
+#fdays label{position:relative;place-items:center;align-content:center;min-height:44px;border-radius:8px;background:var(--fill);cursor:pointer}#fdays input{position:absolute;opacity:0;inset:0;min-height:0;height:100%;padding:0;cursor:pointer}
+#fdays label:has(:checked){background:var(--ink);color:var(--bg)}#fdays label:has(:focus-visible){outline:3px solid var(--rose);outline-offset:2px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 8px 6px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);min-height:52px}#toast button{background:var(--y);color:#2b2550}
+</style>
+<dialog id="dt" aria-labelledby="dth"><form id="ft"><h2 id="dth"></h2>
+ <label>Mida teha?<input id="ftitle" required maxlength="200" autocomplete="off"></label>
+ <label>Kui tihti?<select id="ffreq"><option value="daily">Iga päev</option><option value="weekly">Valitud nädalapäevadel</option><option value="monthly">Kord kuus</option><option value="once">Ühekordne</option></select></label>
+ <fieldset id="fdays"><legend>Päevad</legend></fieldset>
+ <label id="ldom">Kuupäev kuus (31 = kuu viimane päev)<input id="fdom" type="number" min="1" max="31" inputmode="numeric"></label>
+ <label id="ldate">Kuupäev<input id="fdate" type="date"></label>
+ <p class="bad" id="fterr" role="alert" hidden></p>
+ <div class="row"><button type="button" class="bare" data-del hidden>Kustuta</button><span class="g"></span><button type="button" data-close>Loobu</button><button class="main">Salvesta</button></div></form></dialog>
+<dialog id="dk" aria-labelledby="dkh"><form id="fk"><h2 id="dkh"></h2>
+ <label>Näitaja<input id="kname" required maxlength="120" autocomplete="off" placeholder="nt Müügikäive"></label>
+ <div class="two"><label>Eesmärk<input id="ktarget" required inputmode="decimal" autocomplete="off"></label><label>Ühik<input id="kunit" maxlength="12" placeholder="€, tk, %" autocomplete="off"></label></div>
+ <div class="two"><label>Periood<select id="kper"><option value="week">Nädal</option><option value="month">Kuu</option><option value="quarter">Kvartal</option></select></label>
+ <label>Hea on<select id="kdir"><option value="up">rohkem</option><option value="down">vähem</option></select></label></div>
+ <p class="soft" id="knote" hidden>Uus eesmärk kehtib käesolevast perioodist. Varem täidetud perioodid jäävad vana eesmärgi juurde.</p>
+ <p class="bad" id="fkerr" role="alert" hidden></p>
+ <div class="row"><button type="button" class="bare" data-del hidden>Kustuta</button><span class="g"></span><button type="button" data-close>Loobu</button><button class="main">Salvesta</button></div></form></dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>Võta tagasi</button></div>
+
+<script src="/vendor/supabase.js"></script><script src="/config.js"></script><script src="/db.js"></script><script src="/app.js"></script><script src="/account.js"></script></body></html>

@@ -1,0 +1,33 @@
+# Minu tööpult
+
+Isiklik tööpult: korduvad to-do'd, KPI-d, märkmed. Üks kasutaja, eestikeelne, telefon ees. Suhtle kasutajaga eesti keeles, lühidalt ja otse.
+
+## Seis
+Rakendus on valmis ja testitud kohalikult (`npm test`, päris Postgres PGlite'is). Päris Supabase'i ja Vercelisse pole veel midagi pandud.
+
+## Järgmised sammud (selles järjekorras)
+1. `npm install && npm test`. Kõik peab läbima.
+2. Supabase: küsi kasutajalt, kas uus projekt või olemasolev, ja ütle hind enne loomist. Käivita `supabase/migrations/0001_items.sql`.
+3. Supabase'i töölaual teeb kasutaja ise: Authentication → keela uute kasutajate registreerimine; Users → lisa endale kasutaja e-posti ja parooliga. Ära küsi parooli vestluses.
+4. Pane projekti URL ja publishable key faili `public/config.js`. Mitte kunagi secret/service_role võtit.
+5. Käivita Supabase'i turvakontroll (advisors) ja paranda leiud.
+6. Vercel: juurkaust on see kaust, seaded on `vercel.json`-is, ehitussammu pole. Küsi luba enne avalikku aadressi.
+7. Kontrolli päris aadressil: logi sisse kahes seadmes, lisa ülesanne ühes, näe teises.
+8. Võimalik edasiarendus, küsi enne: meeldetuletused (web push + Supabase'i ajastatud funktsioon; iPhone'is ainult avakuvale lisatud rakendusel).
+
+## Ülesehitus
+- Puhas HTML/CSS/JS, ehitussammu ega raamistikku pole. Hoia nii.
+- `public/index.html` vorm ja stiilid, `app.js` vaated, `db.js` andmed ja sünkroonimine, `account.js` konto, `sw.js` võrguta töö.
+- Kõik salvestused käivad läbi `write()` (app.js) → `store.doc(tee).set/update/delete` (db.js) → järjekord → `apply_ops` (SQL).
+- `update` ühendab pesastatud objektid. Reegel on kahes kohas: `merge` (db.js) ja `jsonb_deep_merge` (SQL). Muuda mõlemat korraga.
+- Tühistatud linnuke või tulemus on `null`, võtit ei eemaldata.
+- Lisad uue faili `public/` alla? Lisa see ka `sw.js` FILES nimekirja ja tõsta CACHE versiooni.
+- CSP lubab skripte ainult omaenda failidest: ei inline-skripte ega CDN-i.
+
+## Andmed
+- `todos`: title, freq (daily|weekly|monthly|once), days [1–7, E=1], dom, date, since, done {kuupäev: tegemise kuupäev|null}
+- `kpis`: name, unit, target, period (week|month|quarter), dir (up|down), results {"2026-12"|"2026-W52"|"2026-Q4": {v, t}}; t on selle perioodi eesmärk
+- `notes`: title, body, pinned, created, updated
+
+## Kujundus
+Jahedad pastellid: lavendel, münt, taevasinine, roosa, tumevioletne tekst. **Ei mingeid pruunikaid, kollakaid ega seepia toone.** Filosoofia: `design/Taidetud_ruut.md`, pilt: `design/Minu_toopult_prototyyp.png`.
