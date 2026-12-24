@@ -62,7 +62,7 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
   <ul class="list" id="todos"></ul>
   <div class="empty" id="tempty"><p>Pane siia asjad, mis korduvad. Edaspidi ilmuvad need õigel päeval ise.</p><div class="chips" id="tpre"></div></div>
   <section id="wait"><h2>KPI-d ootavad tulemust</h2><ul class="list" id="waitl"></ul></section>
-  <section id="all"><h2>Kõik ülesanded</h2><ul class="list" id="alll"></ul></section></div>
+  <section id="all"><div class="row" style="flex-wrap:wrap"><h2 style="flex:1 1 auto">Kõik ülesanded</h2><input id="tq" type="search" placeholder="Otsi ülesannetest" aria-label="Otsi ülesannetest" style="flex:1 1 180px;max-width:260px"></div><p class="soft" id="tqempty" hidden style="padding:10px 0">Selle otsinguga ei leidnud midagi.</p><ul class="list" id="alll"></ul></section></div>
 </div>
 
 <style>
@@ -79,7 +79,7 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 .bars button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink);background:var(--fill)}
 .k form{display:flex;gap:6px;align-items:end}.k form label{flex:1 1 90px}.k form .bare{padding:8px 11px}
 </style>
-<div id="kpi" class="wrap" data-v><div class="row"><h2 class="g">KPI-d</h2><button class="main" data-new="kpi">Lisa KPI</button></div>
+<div id="kpi" class="wrap" data-v><div class="row"><h2 class="g">KPI-d</h2><span class="soft" id="kcap" hidden>Kuni viis näitajat korraga</span><button class="main" data-new="kpi">Lisa KPI</button></div>
  <p class="soft" id="khelp">Roosa joon on eesmärk, katkendlik joon aasta keskmine, roheline tulp täidetud. Vajuta tulbale, et tulemust muuta. Tulbad kerivad küljele, kui neid on rohkem kui mahub.</p>
  <div class="empty" id="kempty"><p>Vali kuni viis näitajat, mille järgi tegelikult otsuseid teed. Ülejäänu on statistika.</p><div class="chips" id="kpre"></div></div>
  <div id="kl"></div></div>
@@ -111,6 +111,9 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 <dialog id="da" aria-labelledby="dah"><div style="display:grid;gap:16px"><h2 id="dah">Konto ja andmed</h2><p id="awho" style="overflow-wrap:anywhere"></p>
  <button class="main" id="aglogin" hidden>Logi sisse Google'iga</button>
  <div class="chips"><button id="aexp">Salvesta varukoopia</button><button id="aimp">Impordi varukoopia</button><input id="afile" type="file" accept=".json,application/json" hidden></div>
+ <p class="soft" id="abackup"></p>
+ <button id="apush" hidden>Luba meeldetuletused</button>
+ <p class="soft" id="apushinfo" hidden></p>
  <p id="amsg" role="alert"></p><div class="row"><button class="bare" id="aout" hidden>Logi välja</button><span class="g"></span><button id="aclose">Sulge</button></div></div></dialog>
 
 <style>

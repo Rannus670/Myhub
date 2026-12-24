@@ -104,6 +104,16 @@ window.store = {
     const k = key(); await sb.auth.signOut({ scope: 'local' }); localStorage.removeItem(k); localStorage.removeItem(USER); user = null; session = false; fire(); sync();
   },
   export() { const s = load(); return JSON.stringify({ app: 'minu-toopult', version: 1, todos: s.todos, kpis: s.kpis, notes: s.notes, people: s.people }, null, 1) },
+  async pushSave(sub) {
+    if (!sb || !user) throw new Error('Logi enne sisse.');
+    const k = sub.toJSON().keys;
+    const { error } = await sb.from('push_subscriptions').upsert({ user_id: user.id, endpoint: sub.endpoint, p256dh: k.p256dh, auth: k.auth });
+    if (error) throw error;
+  },
+  async pushRemove(endpoint) {
+    if (!sb) return;
+    await sb.from('push_subscriptions').delete().eq('endpoint', endpoint);
+  },
   import(text) {
     let j; try { j = JSON.parse(text) } catch { throw new Error('See ei ole tööpuldi varukoopia.') }
     const ops = []; for (const col of COLS) for (const [id, d] of Object.entries(isObj(j?.[col]) ? j[col] : {})) if (ID.test(id) && isObj(d)) { const data = clean[col](clone(d)); if (data) ops.push({ op: 'set', col, id, data }) }

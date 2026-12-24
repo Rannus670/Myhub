@@ -13,3 +13,17 @@ self.addEventListener('fetch', e => {
     return Promise.race([net.then(r => r.ok ? r : old, () => old), new Promise(r => setTimeout(r, 2500, old))]);
   })());
 });
+self.addEventListener('push', e => {
+  let d = {}; try { d = e.data.json() } catch {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Minu tööpult', {
+    body: d.body || '', icon: '/icons/192.png', badge: '/icons/192.png', tag: 'reminder', renotify: true
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window' });
+    for (const c of all) if ('focus' in c) return c.focus();
+    return self.clients.openWindow('/');
+  })());
+});

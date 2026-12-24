@@ -41,7 +41,11 @@ function drawDay(){
  $('todos').innerHTML=it.map(x=>{const p=x.t.person&&person(x.t.person);return`<li><label class="tick"><input type="checkbox" id="c-${esc(x.t.id)}-${x.key}" data-t="${esc(x.t.id)}" data-k="${x.key}" ${x.done?'checked':''}><span><b>${esc(x.t.title)}</b>${p?` <span class="soft">· ${esc(p.name)}</span>`:''}<small class="${x.late&&!x.done?'bad':x.soon?'warn':''}">${x.late?'Tähtaeg oli '+fd(x.key):x.soon?'Varsti, tähtaeg '+fd(x.key):esc(sched(x.t))}</small>${x.t.note?`<small style="white-space:pre-wrap">${esc(x.t.note)}</small>`:''}</span></label></li>`}).join('')||(S.todos.length?'<li class="soft" style="padding:16px 0">Sel päeval pole midagi kavas.</li>':'');
  if(fc?.startsWith('c-'))$(fc)?.focus();
  $('tempty').hidden=!!S.todos.length;
- const a=S.todos.filter(t=>!(t.freq==='once'&&t.done?.[t.date]));$('all').hidden=!a.length;
+ const tq=$('tq').value.trim().toLowerCase();
+ let a=S.todos.filter(t=>!(t.freq==='once'&&t.done?.[t.date]));
+ if(tq)a=a.filter(t=>t.title.toLowerCase().includes(tq)||(t.note||'').toLowerCase().includes(tq)||(t.person&&person(t.person)?.name.toLowerCase().includes(tq)));
+ a=[...a].sort((x,y)=>currentKey(x).localeCompare(currentKey(y)));
+ $('all').hidden=!S.todos.length;$('tqempty').hidden=!(tq&&!a.length);
  $('alll').innerHTML=a.map(t=>{const p=t.person&&person(t.person),k=currentKey(t);return`<li class="row" style="padding:10px 0"><label class="tick g" style="min-height:0;padding:0"><input type="checkbox" id="ca-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}${p?' · '+esc(p.name):''}</small>${t.note?`<small style="white-space:pre-wrap">${esc(t.note)}</small>`:''}</span></label><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`}).join('');
  const w=waiting();$('wait').hidden=!w.length;
  $('waitl').innerHTML=w.map(([k,p])=>`<li class="row" style="padding:10px 0"><div class="g"><b style="overflow-wrap:anywhere">${esc(k.name)}</b><div class="soft">${plabel(p,1)}</div></div><button data-fill="${esc(k.id)}" data-p="${p}">Täida</button></li>`).join('');
@@ -56,8 +60,11 @@ const res=(k,p)=>k.results?.[p]?.v??null,tgt=(k,p)=>p<pkey(k.period,today())?(k.
 function waiting(){const out=[];for(const k of S.kpis){const p=pkey(k.period,back(k.period,1)),c=pkey(k.period,today());if(res(k,p)==null&&pkey(k.period,k.created)<=p)out.push([k,p]);if(res(k,c)==null&&pkey(k.period,add(today(),2))!==c)out.push([k,c])}return out}
 const PN=12;
 function yearStats(k){const y=pd(today()).getFullYear();let sum=0,n=0;for(const[p,r]of Object.entries(k.results||{})){if(+p.slice(0,4)!==y||r?.v==null)continue;sum+=r.v;n++}return{sum,n,avg:n?sum/n:null}}
+const KMAX=5;
 function drawKpi(){
  $('kempty').hidden=!!S.kpis.length;$('khelp').hidden=!S.kpis.length;
+ document.querySelector('[data-new="kpi"]').hidden=S.kpis.length>=KMAX;
+ $('kcap').hidden=S.kpis.length<KMAX;
  $('kl').innerHTML=S.kpis.map(k=>{const o=off[k.id]||0,ps=[...Array(PN)].map((_,i)=>pkey(k.period,back(k.period,PN-1-i+o))),c=pkey(k.period,today());let p=sel[k.id];if(!p)p=c;
   const v=res(k,p),t=tgt(k,p),ok=v!=null&&met(k,v,t),mx=Math.max(1e-9,...ps.flatMap(x=>[res(k,x)??0,tgt(k,x)]))*1.08,u=k.unit?' '+esc(k.unit):'',id=esc(k.id);
   const st=v==null?'Tulemus täitmata':ok?'Eesmärk täidetud':k.dir==='down'?`${nf.format(v-t)}${u} üle eesmärgi`:t>0?`${Math.floor(v/t*100)}% eesmärgist`:'Eesmärk täitmata';
@@ -142,13 +149,13 @@ $('tpre').innerHTML=TP.map((t,i)=>`<button data-tp="${i}">${t.title} (${t.freq==
 
 // ---- klikid
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset;
- if(x.new)x.new==='todo'?openTodo():openKpi();else if(x.tp)openTodo(TP[x.tp]);else if(x.kp)openKpi(KP[x.kp]);
+ if(x.new)x.new==='todo'?openTodo():S.kpis.length<KMAX&&openKpi();else if(x.tp)openTodo(TP[x.tp]);else if(x.kp)S.kpis.length<KMAX&&openKpi(KP[x.kp]);
  else if(x.et)openTodo(S.todos.find(t=>t.id===x.et),x.et);else if(x.ek)openKpi(S.kpis.find(t=>t.id===x.ek),x.ek);
  else if(x.d){day=x.d;drawDay()}
  else if(x.bar){sel[x.bar]=x.p;drawKpi();$('kl').querySelector(`[data-bar="${CSS.escape(x.bar)}"][data-p="${x.p}"]`)?.focus()}
  else if(x.off){off[x.off]=Math.max(0,(off[x.off]||0)+ +x.n);const k=S.kpis.find(t=>t.id===x.off);sel[x.off]=pkey(k.period,back(k.period,off[x.off]));drawKpi()}
  else if(x.fill){sel[x.fill]=x.p;off[x.fill]=0;location.hash='kpi';show('kpi');drawKpi();const i=$('r-'+x.fill);i?.scrollIntoView({block:'center'});i?.focus()}});
-$('tod').onclick=()=>{day=today();drawDay()};$('wp').onclick=()=>{day=add(day,-7);drawDay()};$('wn').onclick=()=>{day=add(day,7);drawDay()};
+$('tod').onclick=()=>{day=today();drawDay()};$('wp').onclick=()=>{day=add(day,-7);drawDay()};$('wn').onclick=()=>{day=add(day,7);drawDay()};$('tq').oninput=drawDay;
 document.addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox'||!c.dataset.t)return;const t=S.todos.find(x=>x.id===c.dataset.t);if(!t)return;const k=c.dataset.k,v=c.checked?(k<today()&&carry(t)&&day===today()?today():k):null;write('todos/'+t.id,'update',{done:{[k]:v}}).then(ok=>ok||drawDay())});
 $('kl').addEventListener('input',e=>{const f=e.target.form;drafts[f.dataset.k+f.dataset.p]=e.target.value});
 $('kl').addEventListener('focusout',()=>setTimeout(drawKpiSafe,350));
