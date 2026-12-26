@@ -27,23 +27,22 @@ input,select,textarea{width:100%;min-height:44px;border:1px solid var(--mid);bor
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:16px;min-height:60px}h1{font-size:18px;font-weight:800;flex:1;white-space:nowrap}
 nav{display:flex}nav a{display:flex;align-items:center;min-height:60px;padding:0 14px;color:var(--soft);text-decoration:none;font-weight:700;border-bottom:4px solid transparent}
-nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][aria-current]{border-color:var(--mint)}nav a[href="#markmed"][aria-current]{border-color:var(--pink)}
+nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][aria-current]{border-color:var(--mint)}nav a[href="#markmed"][aria-current]{border-color:var(--pink)}nav a[href="#tiim"][aria-current]{border-color:var(--rose)}
 @media(max-width:520px){header .wrap{display:block;padding-inline:0}h1{display:none}nav a{flex:1;justify-content:center;padding:0 6px}}
 #msg{padding-block:12px;font-weight:700}
 </style>
-<header><div class="wrap"><h1>Minu tööpult</h1><nav aria-label="Vaated"><a href="#tana">Täna</a><a href="#kpi">KPI-d</a><a href="#markmed">Märkmed</a></nav></div></header>
+<header><div class="wrap"><h1>Minu tööpult</h1><nav aria-label="Vaated"><a href="#tana">Täna</a><a href="#kpi">KPI-d</a><a href="#markmed">Märkmed</a><a href="#tiim">Tiim</a></nav></div></header>
 <div class="wrap" id="msg" role="status">Laen sinu andmeid…</div>
 
 <style>
-#tana{display:grid;grid-template-columns:minmax(300px,5fr) minmax(0,7fr);max-width:1240px;margin:auto}
-#slab{background:var(--y);color:#33382b;padding:24px max(16px,3vw);display:flex;flex-direction:column;gap:18px}#figl{margin-top:14px}
+#slab{background:var(--y);color:#33382b;padding:24px 0}#slab>.wrap{display:flex;flex-direction:column;gap:18px}#figl{margin-top:14px}
 #fig{font-size:clamp(84px,15vw,170px);font-weight:800;line-height:.9;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 #slab button{background:none;color:#33382b}#slab :focus-visible{outline-color:#33382b}
 #week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 #week button{padding:0 0 6px;display:grid;gap:4px;font-size:14px;justify-items:center;border-radius:8px;line-height:1.25}
 #week i{display:flex;align-items:end;width:100%;height:84px;background:#d7e2cf;border-radius:6px;overflow:hidden}#week i b{width:100%;background:var(--deep)}
 #week button[aria-pressed=true]{background:#33382b;color:#fff}#week button[aria-pressed=true] i b{background:#fff}#week button[aria-pressed=true] i{background:#4a5c40;border-radius:8px 8px 0 0}
-#day{padding:24px max(16px,3vw) 60px}
+#day{padding-block:24px 60px}
 .list{list-style:none;margin:8px 0 0;padding:0}.list li{border-bottom:1px solid var(--line)}
 .board{display:flex;gap:20px;overflow-x:auto;margin-top:8px;padding-bottom:4px}.board>.col{flex:1 1 260px;min-width:240px}.board>.col h3{margin:0 0 4px;font-size:15px}.board>.col .list{min-height:40px}
 .tagbtn{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--fill);white-space:nowrap}
@@ -52,15 +51,16 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 .tick input:checked{background:var(--ink)}.tick input:checked::after{content:"";width:7px;height:13px;border:solid var(--bg);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
 .tick span{flex:1;overflow-wrap:anywhere}.tick small{display:block;font-size:14px;color:var(--soft)}.tick small.bad{color:var(--bad)}.tick small.warn{color:var(--pink)}.tick input:checked+span b{text-decoration:line-through;color:var(--soft)}
 #day section{margin-top:36px}
-@media(max-width:760px){#tana{display:block}#week i{height:52px}#slab{gap:12px;padding-block:18px}#fig{font-size:92px}}
+#all{background:light-dark(#e7eedf,#2a3324);border-radius:18px;padding:20px max(16px,3vw);margin-top:36px}
+@media(max-width:760px){#week i{height:52px}#slab>.wrap{gap:12px;padding-block:18px}#fig{font-size:92px}}
 </style>
 <main id="app" hidden>
 <div id="tana" data-v>
- <div id="slab"><div class="row"><h2 class="g" id="dname"></h2><button id="tod" hidden>Täna</button></div>
+ <div id="slab"><div class="wrap"><div class="row"><h2 class="g" id="dname"></h2><button id="tod" hidden>Täna</button></div>
   <div><div id="fig"></div><p id="figl"></p></div>
   <div class="row"><button id="wp" aria-label="Eelmine nädal">←</button><span class="g" id="wl" style="text-align:center"></span><button id="wn" aria-label="Järgmine nädal">→</button></div>
-  <div id="week"></div></div>
- <div id="day"><div class="row"><h2 class="g">To-do</h2><button class="main" data-new="todo">Lisa ülesanne</button></div>
+  <div id="week"></div></div></div>
+ <div id="day" class="wrap"><div class="row"><h2 class="g">To-do</h2><button class="main" data-new="todo">Lisa ülesanne</button></div>
   <ul class="list" id="todos"></ul>
   <div class="empty" id="tempty"><p>Pane siia asjad, mis korduvad. Edaspidi ilmuvad need õigel päeval ise.</p><div class="chips" id="tpre"></div></div>
   <section id="wait"><h2>KPI-d ootavad tulemust</h2><ul class="list" id="waitl"></ul></section>
@@ -74,7 +74,6 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 </div>
 
 <style>
-#kpi,#markmed{padding-block:24px 60px}
 #kl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}
 .k{border-top:2px solid var(--ink);padding:18px 0 32px;margin-top:18px}
 .k .big{font-size:52px;font-weight:800;line-height:1.1;letter-spacing:-.03em;margin:6px 0 10px;overflow-wrap:anywhere}.k .big mark{background:var(--mint);border-radius:10px;color:#33382b;padding:0 10px;margin-left:-4px}
@@ -102,7 +101,13 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 #ntags{max-width:280px}
 #npanel{margin:12px 0;padding:10px 14px;background:var(--fill);border-radius:10px;max-width:70ch}#npanel h3{font-size:15px;margin-bottom:6px}#npanel ul{list-style:none;margin:0;padding:0}#npanel li{padding:4px 0;display:flex;gap:8px}#npanel li input{width:auto;min-height:0}
 #back{display:none}
-@media(max-width:700px){#nb{display:block}#markmed.open #side,#markmed.open #nhead{display:none}#markmed:not(.open) #ed{display:none}#back{display:block;white-space:nowrap}#ed .row{gap:2px;margin-bottom:10px}#ed .bare{padding:8px 10px}}
+#kpi,#markmed,#tiim{padding-block:24px 60px}
+#tb{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2.4fr);gap:36px;margin-top:16px}
+#tl{list-style:none;margin:0;padding:0}#tl button{width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 8px;font-weight:500}
+#tl button[aria-current]{background:light-dark(#eaf1e4,#3a4a33)}
+#tback{display:none}
+@media(max-width:700px){#nb{display:block}#markmed.open #side,#markmed.open #nhead{display:none}#markmed:not(.open) #ed{display:none}#back{display:block;white-space:nowrap}#ed .row{gap:2px;margin-bottom:10px}#ed .bare{padding:8px 10px}
+#tb{display:block}#tiim.open #tside,#tiim.open #thead{display:none}#tiim:not(.open) #ted{display:none}#tback{display:block;white-space:nowrap}#tdel{display:block}}
 </style>
 <div id="markmed" class="wrap" data-v><div class="row" id="nhead"><h2 class="g">Märkmed</h2><button class="main" id="nnew">Uus märge</button></div>
  <div id="nb"><div id="side"><input id="q" type="search" placeholder="Otsi märkmetest" aria-label="Otsi märkmetest"><div id="ntagbar" hidden role="group" aria-label="Filtreeri sildi järgi"></div><ul id="nl"></ul><p class="soft" id="nempty" style="padding:16px 0"></p></div>
@@ -114,6 +119,19 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
  </div>
  <div id="npanel" hidden></div>
  <textarea id="nx" placeholder="Kirjuta siia. Salvestub ise." aria-label="Märkme sisu"></textarea></div></div></div>
+
+<div id="tiim" class="wrap" data-v><div class="row" id="thead"><h2 class="g">Tiim</h2></div>
+ <div id="tb"><div id="tside">
+  <form id="tpf" class="row" style="gap:8px;margin-bottom:10px"><input id="tpname" placeholder="Uue inimese nimi" aria-label="Uue inimese nimi" maxlength="120" autocomplete="off" style="flex:1"><button class="main" style="padding:10px 14px">Lisa</button></form>
+  <ul id="tl"></ul><p class="soft" id="tempty" style="padding:16px 0">Lisa inimesi siit või ülesannete/märkmete juurest.</p></div>
+ <div id="ted"><div class="row"><button id="tback">← Tiim</button><span class="g"></span><button class="bare" id="tdel">Kustuta inimene</button></div>
+  <h2 id="tname" style="margin:10px 0 18px"></h2>
+  <p class="soft" id="tpick" style="padding:16px 0">Vali inimene vasakult, et näha tema ülesandeid, märkmeid ja KPI-sid.</p>
+  <div id="tdetail">
+  <section><h3>Ülesanded</h3><ul class="list" id="ttodos"></ul><p class="soft" id="ttodosempty" style="padding:10px 0">Seotud ülesandeid pole.</p></section>
+  <section style="margin-top:28px"><h3>Märkmed</h3><ul class="list" id="tnotes"></ul><p class="soft" id="tnotesempty" style="padding:10px 0">Seotud märkmeid pole.</p></section>
+  <section style="margin-top:28px"><div class="row"><h3 class="g">KPI-d</h3><button class="bare" id="tkpinew" data-tkpinew="1">+ Lisa KPI</button></div><div id="tkpis"></div><p class="soft" id="tkpisempty" style="padding:10px 0">Selle inimese jaoks pole veel KPI-sid.</p></section>
+  </div></div></div></div>
 </main>
 <footer class="wrap row"><span class="g soft" id="sync" role="status"></span><button id="aopen">Konto ja andmed</button></footer>
 <dialog id="da" aria-labelledby="dah"><div style="display:grid;gap:16px"><h2 id="dah">Konto ja andmed</h2><p id="awho" style="overflow-wrap:anywhere"></p>
