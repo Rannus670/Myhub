@@ -45,6 +45,8 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
 #week button[aria-pressed=true]{background:#33382b;color:#fff}#week button[aria-pressed=true] i b{background:#fff}#week button[aria-pressed=true] i{background:#4a5c40;border-radius:8px 8px 0 0}
 #day{padding:24px max(16px,3vw) 60px}
 .list{list-style:none;margin:8px 0 0;padding:0}.list li{border-bottom:1px solid var(--line)}
+.board{display:flex;gap:20px;overflow-x:auto;margin-top:8px;padding-bottom:4px}.board>.col{flex:1 1 260px;min-width:240px}.board>.col h3{margin:0 0 4px;font-size:15px}.board>.col .list{min-height:40px}
+.tagbtn{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--fill);white-space:nowrap}
 .tick{display:flex;gap:14px;align-items:center;min-height:60px;padding:10px 0;cursor:pointer}
 .tick input{appearance:none;flex:none;width:28px;height:28px;min-height:0;padding:0;border:2px solid var(--ink);border-radius:7px;cursor:pointer;display:grid;place-items:center}
 .tick input:checked{background:var(--ink)}.tick input:checked::after{content:"";width:7px;height:13px;border:solid var(--bg);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
@@ -62,7 +64,13 @@ nav a[aria-current]{color:var(--ink);border-color:var(--y)}nav a[href="#kpi"][ar
   <ul class="list" id="todos"></ul>
   <div class="empty" id="tempty"><p>Pane siia asjad, mis korduvad. Edaspidi ilmuvad need õigel päeval ise.</p><div class="chips" id="tpre"></div></div>
   <section id="wait"><h2>KPI-d ootavad tulemust</h2><ul class="list" id="waitl"></ul></section>
-  <section id="all"><div class="row" style="flex-wrap:wrap"><h2 style="flex:1 1 auto">Kõik ülesanded</h2><input id="tq" type="search" placeholder="Otsi ülesannetest" aria-label="Otsi ülesannetest" style="flex:1 1 180px;max-width:260px"></div><p class="soft" id="tqempty" hidden style="padding:10px 0">Selle otsinguga ei leidnud midagi.</p><ul class="list" id="alll"></ul></section></div>
+  <section id="all"><div class="row" style="flex-wrap:wrap"><h2 style="flex:1 1 auto">Kõik ülesanded</h2><input id="tq" type="search" placeholder="Otsi ülesannetest" aria-label="Otsi ülesannetest" style="flex:1 1 180px;max-width:260px"></div><p class="soft" id="tqempty" hidden style="padding:10px 0">Selle otsinguga ei leidnud midagi.</p>
+   <div class="board">
+    <div class="col"><h3>Kohe teha</h3><ul class="list" id="alll-now"></ul></div>
+    <div class="col"><h3>Aega vajavad</h3><ul class="list" id="alll-later"></ul></div>
+    <div class="col"><h3>Someday / maybe</h3><ul class="list" id="alll-someday"></ul></div>
+   </div>
+  </section></div>
 </div>
 
 <style>
@@ -132,6 +140,7 @@ dialog form{display:grid;gap:16px}dialog label{display:grid;gap:4px;font-weight:
  <fieldset id="fdays"><legend>Päevad</legend></fieldset>
  <label id="ldom">Kuupäev kuus (31 = kuu viimane päev)<input id="fdom" type="number" min="1" max="31" inputmode="numeric"></label>
  <label id="ldate">Kuupäev<input id="fdate" type="date"></label>
+ <label>Prioriteet<select id="ftag"><option value="now">Kohe teha</option><option value="later">Aega vajav</option><option value="someday">Someday / maybe</option></select></label>
  <label>Seotud inimene<select id="fperson"><option value="">Pole</option></select></label>
  <label id="lpersonnew" hidden>Uue inimese nimi<input id="fpersonnew" maxlength="120" autocomplete="off"></label>
  <label>Märkmed (valikuline)<textarea id="fnote" rows="3" maxlength="2000" style="min-height:0;resize:vertical"></textarea></label>
