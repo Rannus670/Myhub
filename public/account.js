@@ -14,8 +14,8 @@ function backupInfo() {
   $('abackup').className = days == null || days > 30 ? 'bad' : 'soft';
 }
 backupInfo();
-const authErr = new URLSearchParams(location.hash.slice(1)).get('error_description');
-if (authErr) { history.replaceState(null, '', location.pathname + location.search); d.showModal(); say(`Google'iga sisselogimine ei õnnestunud: ${authErr.replace(/\+/g, ' ')}`, true) }
+const authErr = new URLSearchParams(location.hash.slice(1)).get('error_description') || new URLSearchParams(location.search).get('error_description');
+if (authErr) { history.replaceState(null, '', location.pathname); d.showModal(); say(`Google'iga sisselogimine ei õnnestunud: ${authErr.replace(/\+/g, ' ')}`, true) }
 $('aopen').onclick = () => { say(''); d.showModal() };
 $('aclose').onclick = () => d.close();
 $('aglogin').onclick = () => once($('aglogin'), async () => { say('Suunan Google\'i…'); await store.loginGoogle() });
