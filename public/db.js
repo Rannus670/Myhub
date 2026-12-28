@@ -124,12 +124,14 @@ window.store = {
 
 addEventListener('storage', e => { if (e.key === key()) fire(); if (e.key === USER) location.reload() });
 addEventListener('online', sync); addEventListener('offline', sync);
-addEventListener('visibilitychange', () => document.hidden || sync());
+const recheckAuth = () => { if (!sb || session) return; sb.auth.getSession().then(({ data }) => data?.session && signedIn(data.session.user)).catch(() => {}) };
+addEventListener('visibilitychange', () => { if (document.hidden) return; sync(); recheckAuth() });
+addEventListener('focus', recheckAuth);
 setInterval(() => document.hidden || sync(), 60000);
 navigator.storage?.persist?.().catch(() => {});
 status(sb ? '' : 'Andmed on ainult selles seadmes');
 if (sb) {
   sb.auth.getSession().then(({ data }) => data.session ? signedIn(data.session.user) : sync(), sync);
-  sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_OUT') { session = false; setTimeout(sync) } else if (ev === 'TOKEN_REFRESHED' && s && !session) setTimeout(() => signedIn(s.user)) });
+  sb.auth.onAuthStateChange((ev, s) => { if (ev === 'SIGNED_OUT') { session = false; setTimeout(sync) } else if ((ev === 'TOKEN_REFRESHED' || ev === 'SIGNED_IN') && s && !session) setTimeout(() => signedIn(s.user)) });
 }
 }
