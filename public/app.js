@@ -30,6 +30,8 @@ const sched=t=>t.freq==='daily'?'Iga päev':t.freq==='weekly'?((t.days||[]).join
 function rate(t){let n=0,k=0;const now=today();for(let i=0;i<30;i++){const s=add(now,-i);if(due(t,s)&&(i||t.done?.[s])){n++;if(t.done?.[s])k++}}return n?`, 30 päeva jooksul ${k}/${n} tehtud`:''}
 function currentKey(t,now=today()){if(t.freq==='once')return t.date;if(t.freq==='daily'||t.freq==='weekly')return now;return nextDueDate(t,now)||now}
 const starBtn=t=>`<button class="starbtn" data-star="${esc(t.id)}" aria-pressed="${!!t.star}" aria-label="${t.star?'Eemalda täht':'Tähista tähega, tuleb nimekirjas ettepoole'}">${t.star?'★':'☆'}</button>`;
+const doneHdr='<li class="soft" style="padding:18px 0 4px;border-bottom:none;font-weight:700">Tehtud</li>';
+const splitDone=(list,isDone,rowFn)=>{const p=list.filter(x=>!isDone(x)),d=list.filter(isDone);return p.map(rowFn).join('')+(d.length?doneHdr+d.map(rowFn).join(''):'')};
 function drawDay(){
  const now=today(),it=items(day).sort((x,y)=>(y.t.star?1:0)-(x.t.star?1:0)),n=it.filter(x=>x.done).length;
  $('dname').textContent=DL[wd(day)-1]+', '+fd(day);$('tod').hidden=day===now;
@@ -39,7 +41,8 @@ function drawDay(){
  $('week').innerHTML=D.map((x,i)=>{const s=add(m,i),a=items(s),p=a.length?a.filter(y=>y.done).length/a.length*100:0;return`<button data-d="${s}" aria-pressed="${s===day}" aria-label="${DL[i]}, ${fd(s)}, ${a.filter(y=>y.done).length}/${a.length} tehtud"><i><b style="height:${p}%"></b></i>${x}<span>${pd(s).getDate()}</span></button>`}).join('');
  if(f)$('week').querySelector(`[data-d="${f}"]`)?.focus();
  const fc=document.activeElement?.id;
- $('todos').innerHTML=it.map(x=>{const p=x.t.person&&person(x.t.person);return`<li class="row"><label class="tick g"><input type="checkbox" id="c-${esc(x.t.id)}-${x.key}" data-t="${esc(x.t.id)}" data-k="${x.key}" ${x.done?'checked':''}><span><b>${esc(x.t.title)}</b>${p?` <span class="soft">· ${esc(p.name)}</span>`:''}<small class="${x.late&&!x.done?'bad':x.soon?'warn':''}">${x.late?'Tähtaeg oli '+fd(x.key):x.soon?'Varsti, tähtaeg '+fd(x.key):esc(sched(x.t))}</small>${x.t.note?`<small style="white-space:pre-wrap">${esc(x.t.note)}</small>`:''}</span></label>${starBtn(x.t)}<button data-et="${esc(x.t.id)}" aria-label="Muuda: ${esc(x.t.title)}">Muuda</button></li>`}).join('')||(S.todos.length?'<li class="soft" style="padding:16px 0">Sel päeval pole midagi kavas.</li>':'');
+ const dayRow=x=>{const p=x.t.person&&person(x.t.person);return`<li class="row"><label class="tick g"><input type="checkbox" id="c-${esc(x.t.id)}-${x.key}" data-t="${esc(x.t.id)}" data-k="${x.key}" ${x.done?'checked':''}><span><b>${esc(x.t.title)}</b>${p?` <span class="soft">· ${esc(p.name)}</span>`:''}<small class="${x.late&&!x.done?'bad':x.soon?'warn':''}">${x.late?'Tähtaeg oli '+fd(x.key):x.soon?'Varsti, tähtaeg '+fd(x.key):esc(sched(x.t))}</small>${x.t.note?`<small style="white-space:pre-wrap">${esc(x.t.note)}</small>`:''}</span></label>${starBtn(x.t)}<button data-et="${esc(x.t.id)}" aria-label="Muuda: ${esc(x.t.title)}">Muuda</button></li>`};
+ $('todos').innerHTML=splitDone(it,x=>x.done,dayRow)||(S.todos.length?'<li class="soft" style="padding:16px 0">Sel päeval pole midagi kavas.</li>':'');
  if(fc?.startsWith('c-'))$(fc)?.focus();
  $('tempty').hidden=!!S.todos.length;
  const tq=$('tq').value.trim().toLowerCase();
@@ -48,7 +51,7 @@ function drawDay(){
  a=[...a].sort((x,y)=>(y.star?1:0)-(x.star?1:0)||currentKey(x).localeCompare(currentKey(y)));
  $('all').hidden=!S.todos.length;$('tqempty').hidden=!(tq&&!a.length);
  const row=t=>{const p=t.person&&person(t.person),k=currentKey(t);return`<li style="padding:10px 0"><label class="tick" style="min-height:0;padding:0"><input type="checkbox" id="ca-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}${p?' · '+esc(p.name):''}</small>${t.note?`<small style="white-space:pre-wrap">${esc(t.note)}</small>`:''}</span></label><div class="row" style="padding-left:42px;margin-top:6px"><button class="tagbtn" data-cycle="${esc(t.id)}" data-tag="${t.tag||'now'}">${TAGL[t.tag||'now']} ↻</button>${starBtn(t)}<span class="g"></span><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></div></li>`};
- for(const tag of['now','later','someday'])$('alll-'+tag).innerHTML=a.filter(t=>(t.tag||'now')===tag).map(row).join('')||'<li class="soft" style="padding:10px 0">—</li>';
+ for(const tag of['now','later','someday'])$('alll-'+tag).innerHTML=splitDone(a.filter(t=>(t.tag||'now')===tag),t=>!!t.done?.[currentKey(t)],row)||'<li class="soft" style="padding:10px 0">—</li>';
  const w=waiting();$('wait').hidden=!w.length;
  $('waitl').innerHTML=w.map(([k,p])=>`<li class="row" style="padding:10px 0"><div class="g"><b style="overflow-wrap:anywhere">${esc(k.name)}</b><div class="soft">${plabel(p,1)}</div></div><button data-fill="${esc(k.id)}" data-p="${p}">Täida</button></li>`).join('');
 }
@@ -122,7 +125,8 @@ function drawTiim(){
  $('tname').textContent=p.name;
  const todos=S.todos.filter(t=>t.person===tsel&&!(t.freq==='once'&&t.done?.[t.date])).sort((a,b)=>(b.star?1:0)-(a.star?1:0)||currentKey(a).localeCompare(currentKey(b)));
  $('ttodosempty').hidden=!!todos.length;
- $('ttodos').innerHTML=todos.map(t=>{const k=currentKey(t);return`<li style="padding:10px 0"><label class="tick g" style="min-height:0;padding:0"><input type="checkbox" id="ct-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}</small>${t.note?`<small style="white-space:pre-wrap">${esc(t.note)}</small>`:''}</span></label>${starBtn(t)}<button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`}).join('');
+ const tRow=t=>{const k=currentKey(t);return`<li style="padding:10px 0"><label class="tick g" style="min-height:0;padding:0"><input type="checkbox" id="ct-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}</small>${t.note?`<small style="white-space:pre-wrap">${esc(t.note)}</small>`:''}</span></label>${starBtn(t)}<button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`};
+ $('ttodos').innerHTML=splitDone(todos,t=>!!t.done?.[currentKey(t)],tRow);
  const notes=S.notes.filter(n=>n.person===tsel).sort((a,b)=>(b.updated||0)-(a.updated||0));
  $('tnotesempty').hidden=!!notes.length;
  $('tnotes').innerHTML=notes.map(n=>`<li style="padding:10px 0"><button class="bare" data-opennote="${esc(n.id)}" style="width:100%;text-align:left;padding:0;background:none"><b style="display:block">${esc(n.title||'(pealkirjata)')}</b><small class="soft" style="display:block;white-space:pre-wrap">${esc((n.body||'').slice(0,140))}</small></button></li>`).join('');
