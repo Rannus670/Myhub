@@ -29,8 +29,9 @@ function items(s){const out=[],now=today();for(const t of S.todos){if(due(t,s))o
 const sched=t=>t.freq==='daily'?'Iga päev':t.freq==='weekly'?((t.days||[]).join()==='1,2,3,4,5'?'Tööpäevadel':(t.days||[]).map(d=>D[d-1]).join(', ')):t.freq==='monthly'?(t.dom>30?'Iga kuu viimasel päeval':'Iga kuu '+t.dom+'. kuupäeval'):t.freq==='quarterly'?(t.dom>30?'Iga kvartal viimasel päeval':'Iga kvartal '+t.dom+'. kuupäeval'):fd(t.date);
 function rate(t){let n=0,k=0;const now=today();for(let i=0;i<30;i++){const s=add(now,-i);if(due(t,s)&&(i||t.done?.[s])){n++;if(t.done?.[s])k++}}return n?`, 30 päeva jooksul ${k}/${n} tehtud`:''}
 function currentKey(t,now=today()){if(t.freq==='once')return t.date;if(t.freq==='daily'||t.freq==='weekly')return now;return nextDueDate(t,now)||now}
+const starBtn=t=>`<button class="starbtn" data-star="${esc(t.id)}" aria-pressed="${!!t.star}" aria-label="${t.star?'Eemalda täht':'Tähista tähega, tuleb nimekirjas ettepoole'}">${t.star?'★':'☆'}</button>`;
 function drawDay(){
- const now=today(),it=items(day),n=it.filter(x=>x.done).length;
+ const now=today(),it=items(day).sort((x,y)=>(y.t.star?1:0)-(x.t.star?1:0)),n=it.filter(x=>x.done).length;
  $('dname').textContent=DL[wd(day)-1]+', '+fd(day);$('tod').hidden=day===now;
  $('fig').textContent=it.length?n+'/'+it.length:'0';$('figl').textContent=!it.length?'ülesannet sel päeval':n===it.length?'Kõik tehtud. Võid uhkelt lahkuda.':'tehtud';
  const m=mon(day);$('wl').textContent=fd(m)+' – '+fd(add(m,6));
@@ -38,15 +39,15 @@ function drawDay(){
  $('week').innerHTML=D.map((x,i)=>{const s=add(m,i),a=items(s),p=a.length?a.filter(y=>y.done).length/a.length*100:0;return`<button data-d="${s}" aria-pressed="${s===day}" aria-label="${DL[i]}, ${fd(s)}, ${a.filter(y=>y.done).length}/${a.length} tehtud"><i><b style="height:${p}%"></b></i>${x}<span>${pd(s).getDate()}</span></button>`}).join('');
  if(f)$('week').querySelector(`[data-d="${f}"]`)?.focus();
  const fc=document.activeElement?.id;
- $('todos').innerHTML=it.map(x=>{const p=x.t.person&&person(x.t.person);return`<li class="row"><label class="tick g"><input type="checkbox" id="c-${esc(x.t.id)}-${x.key}" data-t="${esc(x.t.id)}" data-k="${x.key}" ${x.done?'checked':''}><span><b>${esc(x.t.title)}</b>${p?` <span class="soft">· ${esc(p.name)}</span>`:''}<small class="${x.late&&!x.done?'bad':x.soon?'warn':''}">${x.late?'Tähtaeg oli '+fd(x.key):x.soon?'Varsti, tähtaeg '+fd(x.key):esc(sched(x.t))}</small>${x.t.note?`<small style="white-space:pre-wrap">${esc(x.t.note)}</small>`:''}</span></label><button data-et="${esc(x.t.id)}" aria-label="Muuda: ${esc(x.t.title)}">Muuda</button></li>`}).join('')||(S.todos.length?'<li class="soft" style="padding:16px 0">Sel päeval pole midagi kavas.</li>':'');
+ $('todos').innerHTML=it.map(x=>{const p=x.t.person&&person(x.t.person);return`<li class="row"><label class="tick g"><input type="checkbox" id="c-${esc(x.t.id)}-${x.key}" data-t="${esc(x.t.id)}" data-k="${x.key}" ${x.done?'checked':''}><span><b>${esc(x.t.title)}</b>${p?` <span class="soft">· ${esc(p.name)}</span>`:''}<small class="${x.late&&!x.done?'bad':x.soon?'warn':''}">${x.late?'Tähtaeg oli '+fd(x.key):x.soon?'Varsti, tähtaeg '+fd(x.key):esc(sched(x.t))}</small>${x.t.note?`<small style="white-space:pre-wrap">${esc(x.t.note)}</small>`:''}</span></label>${starBtn(x.t)}<button data-et="${esc(x.t.id)}" aria-label="Muuda: ${esc(x.t.title)}">Muuda</button></li>`}).join('')||(S.todos.length?'<li class="soft" style="padding:16px 0">Sel päeval pole midagi kavas.</li>':'');
  if(fc?.startsWith('c-'))$(fc)?.focus();
  $('tempty').hidden=!!S.todos.length;
  const tq=$('tq').value.trim().toLowerCase();
  let a=S.todos.filter(t=>!(t.freq==='once'&&t.done?.[t.date]));
  if(tq)a=a.filter(t=>t.title.toLowerCase().includes(tq)||(t.note||'').toLowerCase().includes(tq)||(t.person&&person(t.person)?.name.toLowerCase().includes(tq)));
- a=[...a].sort((x,y)=>currentKey(x).localeCompare(currentKey(y)));
+ a=[...a].sort((x,y)=>(y.star?1:0)-(x.star?1:0)||currentKey(x).localeCompare(currentKey(y)));
  $('all').hidden=!S.todos.length;$('tqempty').hidden=!(tq&&!a.length);
- const row=t=>{const p=t.person&&person(t.person),k=currentKey(t);return`<li style="padding:10px 0"><label class="tick" style="min-height:0;padding:0"><input type="checkbox" id="ca-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}${p?' · '+esc(p.name):''}</small>${t.note?`<small style="white-space:pre-wrap">${esc(t.note)}</small>`:''}</span></label><div class="row" style="padding-left:42px;margin-top:6px"><button class="tagbtn" data-cycle="${esc(t.id)}" data-tag="${t.tag||'now'}">${TAGL[t.tag||'now']} ↻</button><span class="g"></span><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></div></li>`};
+ const row=t=>{const p=t.person&&person(t.person),k=currentKey(t);return`<li style="padding:10px 0"><label class="tick" style="min-height:0;padding:0"><input type="checkbox" id="ca-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}${p?' · '+esc(p.name):''}</small>${t.note?`<small style="white-space:pre-wrap">${esc(t.note)}</small>`:''}</span></label><div class="row" style="padding-left:42px;margin-top:6px"><button class="tagbtn" data-cycle="${esc(t.id)}" data-tag="${t.tag||'now'}">${TAGL[t.tag||'now']} ↻</button>${starBtn(t)}<span class="g"></span><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></div></li>`};
  for(const tag of['now','later','someday'])$('alll-'+tag).innerHTML=a.filter(t=>(t.tag||'now')===tag).map(row).join('')||'<li class="soft" style="padding:10px 0">—</li>';
  const w=waiting();$('wait').hidden=!w.length;
  $('waitl').innerHTML=w.map(([k,p])=>`<li class="row" style="padding:10px 0"><div class="g"><b style="overflow-wrap:anywhere">${esc(k.name)}</b><div class="soft">${plabel(p,1)}</div></div><button data-fill="${esc(k.id)}" data-p="${p}">Täida</button></li>`).join('');
@@ -119,9 +120,9 @@ function drawTiim(){
  if(!tsel||!p){$('tiim').classList.remove('open');$('tname').textContent='';$('tpick').hidden=false;$('tdetail').hidden=true;$('tdel').hidden=true;return}
  $('tpick').hidden=true;$('tdetail').hidden=false;$('tdel').hidden=false;
  $('tname').textContent=p.name;
- const todos=S.todos.filter(t=>t.person===tsel&&!(t.freq==='once'&&t.done?.[t.date])).sort((a,b)=>currentKey(a).localeCompare(currentKey(b)));
+ const todos=S.todos.filter(t=>t.person===tsel&&!(t.freq==='once'&&t.done?.[t.date])).sort((a,b)=>(b.star?1:0)-(a.star?1:0)||currentKey(a).localeCompare(currentKey(b)));
  $('ttodosempty').hidden=!!todos.length;
- $('ttodos').innerHTML=todos.map(t=>{const k=currentKey(t);return`<li style="padding:10px 0"><label class="tick g" style="min-height:0;padding:0"><input type="checkbox" id="ct-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}</small>${t.note?`<small style="white-space:pre-wrap">${esc(t.note)}</small>`:''}</span></label><button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`}).join('');
+ $('ttodos').innerHTML=todos.map(t=>{const k=currentKey(t);return`<li style="padding:10px 0"><label class="tick g" style="min-height:0;padding:0"><input type="checkbox" id="ct-${esc(t.id)}" data-t="${esc(t.id)}" data-k="${k}" ${t.done?.[k]?'checked':''}><span><b>${esc(t.title)}</b><small>${esc(sched(t))}${t.freq==='once'?'':rate(t)}</small>${t.note?`<small style="white-space:pre-wrap">${esc(t.note)}</small>`:''}</span></label>${starBtn(t)}<button data-et="${esc(t.id)}" aria-label="Muuda: ${esc(t.title)}">Muuda</button></li>`}).join('');
  const notes=S.notes.filter(n=>n.person===tsel).sort((a,b)=>(b.updated||0)-(a.updated||0));
  $('tnotesempty').hidden=!!notes.length;
  $('tnotes').innerHTML=notes.map(n=>`<li style="padding:10px 0"><button class="bare" data-opennote="${esc(n.id)}" style="width:100%;text-align:left;padding:0;background:none"><b style="display:block">${esc(n.title||'(pealkirjata)')}</b><small class="soft" style="display:block;white-space:pre-wrap">${esc((n.body||'').slice(0,140))}</small></button></li>`).join('');
@@ -177,6 +178,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(x.new)x.new==='todo'?openTodo():gk().length<KMAX&&openKpi();else if(x.tp)openTodo(TP[x.tp]);else if(x.kp)gk().length<KMAX&&openKpi(KP[x.kp]);
  else if(x.et)openTodo(S.todos.find(t=>t.id===x.et),x.et);else if(x.ek)openKpi(S.kpis.find(t=>t.id===x.ek),x.ek);
  else if(x.cycle)write('todos/'+x.cycle,'update',{tag:TAGN[x.tag||'now']});
+ else if(x.star){const t=S.todos.find(y=>y.id===x.star);if(t)write('todos/'+x.star,'update',{star:!t.star})}
  else if(x.d){day=x.d;drawDay()}
  else if(x.bar){sel[x.bar]=x.p;drawKpi();$('kl').querySelector(`[data-bar="${CSS.escape(x.bar)}"][data-p="${x.p}"]`)?.focus()}
  else if(x.off){off[x.off]=Math.max(0,(off[x.off]||0)+ +x.n);const k=S.kpis.find(t=>t.id===x.off);sel[x.off]=pkey(k.period,back(k.period,off[x.off]));drawKpi()}
@@ -188,7 +190,7 @@ $('tback').onclick=()=>{$('tiim').classList.remove('open')};
 $('tdel').onclick=()=>{const p=S.people.find(x=>x.id===tsel);if(!p)return;tsel=null;$('tiim').classList.remove('open');del('people',p,'Inimene')};
 $('tpf').onsubmit=e=>{e.preventDefault();const name=$('tpname').value.trim();if(!name)return;$('tpname').value='';write('people/'+uid(),'set',{name,created:Date.now()})};
 $('tod').onclick=()=>{day=today();drawDay()};$('wp').onclick=()=>{day=add(day,-7);drawDay()};$('wn').onclick=()=>{day=add(day,7);drawDay()};$('tq').oninput=drawDay;
-document.addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox'||!c.dataset.t)return;const t=S.todos.find(x=>x.id===c.dataset.t);if(!t)return;const k=c.dataset.k,v=c.checked?(k<today()&&carry(t)&&day===today()?today():k):null;write('todos/'+t.id,'update',{done:{[k]:v}}).then(ok=>ok||drawDay())});
+document.addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox'||!c.dataset.t)return;const t=S.todos.find(x=>x.id===c.dataset.t);if(!t)return;const k=c.dataset.k,old=t.done?.[k]??null,v=c.checked?(k<today()&&carry(t)&&day===today()?today():k):null;write('todos/'+t.id,'update',{done:{[k]:v}}).then(ok=>{if(!ok)return drawDay();if(v!=null)toast('Märgitud tehtuks',()=>write('todos/'+t.id,'update',{done:{[k]:old}}))})});
 $('kl').addEventListener('input',e=>{const f=e.target.form;drafts[f.dataset.k+f.dataset.p]=e.target.value});
 $('kl').addEventListener('focusout',()=>setTimeout(drawKpiSafe,350));
 $('tkpis').addEventListener('input',e=>{const f=e.target.form;drafts[f.dataset.k+f.dataset.p]=e.target.value});
