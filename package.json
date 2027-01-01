@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node test/serve.js",
-    "test": "node test/e2e.js"
+    "test": "node test/logic.js && node test/e2e.js"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
