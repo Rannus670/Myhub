@@ -2,7 +2,7 @@
 const $ = i => document.getElementById(i), d = $('da');
 const say = (t, bad) => { $('amsg').textContent = t; $('amsg').className = bad ? 'bad' : 'soft' };
 store.watch(() => {
-  const i = store.info(); $('sync').textContent = i.text; $('sync').className = i.bad ? 'g bad' : 'g soft';
+  const i = store.info(); $('sync').textContent = i.text; $('sync').className = i.bad ? 'bad' : 'soft'; document.body.dataset.sync = i.bad ? 'bad' : 'ok';
   $('aglogin').hidden = !i.cloud || i.session; $('aout').hidden = !i.email;
   $('awho').textContent = i.email ? i.email + (i.unsent ? `, saatmata muudatusi: ${i.unsent}` : '') : i.cloud ? 'Logi sisse, et samad andmed oleksid telefonis ja arvutis.' : 'Pilv on seadistamata. Andmed on ainult selles seadmes, tee aeg-ajalt varukoopia.';
 });

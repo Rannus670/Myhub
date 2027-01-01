@@ -1,6 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3";
+import "./logic.js"; // sama fail mis public/logic.js
+
+const { remind } = (globalThis as any).LOGIC;
 
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY")!;
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY")!;
@@ -21,51 +24,6 @@ function todayEstonia(): string {
   const m: Record<string, string> = {};
   for (const p of parts) m[p.type] = p.value;
   return `${m.year}-${m.month}-${m.day}`;
-}
-
-function addDays(dateStr: string, n: number): string {
-  const [y, m, d] = dateStr.split("-").map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  dt.setUTCDate(dt.getUTCDate() + n);
-  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
-}
-const dateOf = (y: number, m: number, d: number) =>
-  `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-const monIdx = (y: number, m: number) => y * 12 + m;
-const wd = (s: string) => {
-  const [y, m, d] = s.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).getUTCDay() || 7;
-};
-const monthDue = (t: any, y: number, m: number) => {
-  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  return dateOf(y, m, Math.min(t.dom || 1, last));
-};
-const isDueMonth = (t: any, y: number, m: number) => {
-  if (t.freq !== "quarterly") return true;
-  const [sy, sm] = t.since.split("-").map(Number);
-  return (monIdx(y, m) - monIdx(sy, sm - 1)) % 3 === 0;
-};
-function hit(t: any, s: string): boolean {
-  if (t.freq === "daily") return true;
-  if (t.freq === "weekly") return (t.days || []).includes(wd(s));
-  if (t.freq === "once") return t.date === s;
-  const [y, m, d] = s.split("-").map(Number);
-  return isDueMonth(t, y, m - 1) && monthDue(t, y, m - 1) === s;
-}
-const due = (t: any, s: string) => !!t.done?.[s] || (hit(t, s) && (t.freq === "once" || s >= t.since));
-const carry = (t: any) => t.freq === "once" || t.freq === "monthly" || t.freq === "quarterly" ||
-  (t.freq === "weekly" && t.days?.length === 1);
-function lateKey(t: any, now: string): string | null {
-  if (!carry(t)) return null;
-  if (t.freq === "once") return t.date < now && !t.done?.[t.date] ? t.date : null;
-  const span = t.freq === "quarterly" ? 97 : 32;
-  let s = now;
-  for (let i = 1; i < span; i++) {
-    s = addDays(s, -1);
-    if (s < t.since) return null;
-    if (hit(t, s)) return t.done?.[s] ? null : s;
-  }
-  return null;
 }
 
 Deno.serve(async (req) => {
@@ -90,13 +48,8 @@ Deno.serve(async (req) => {
       .eq("deleted", false);
     if (!items?.length) continue;
 
-    const open: string[] = [];
-    for (const row of items) {
-      const t = row.data;
-      if (!t?.title || !t.freq) continue;
-      if (due(t, today) && !t.done?.[today]) open.push(t.title);
-      else if (carry(t)) { const k = lateKey(t, today); if (k) open.push(t.title); }
-    }
+    const todos = items.map((r: any) => r.data).filter((t: any) => t?.title && t.freq);
+    const open: string[] = remind(todos, today).map((t: any) => t.title);
     if (!open.length) continue;
 
     const body = open.length <= 3
